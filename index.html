@@ -574,9 +574,15 @@
               <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0B9B2E;">01 &bull; Daily Counter Entry</div>
               <h2 style="margin:4px 0 0;font-size:22px;font-weight:800;">Record Customer &amp; Tablet Supply</h2>
             </div>
-            <div style="background:#ECFDF5;border:1px solid #6EE7B7;border-radius:12px;padding:8px 14px;text-align:right;">
-              <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:#065F46;">Auto-Assigned Customer ID</div>
-              <div id="generated-customer-id" class="font-mono-code" style="font-size:18px;font-weight:800;color:#0B9B2E;">15122026A1</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div id="edit-mode-pill" class="hidden" style="background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:800;color:#92400E;">
+                &#9998; Editing Saved Bill <span id="edit-mode-id-label" class="font-mono-code"></span>
+                <button type="button" id="btn-cancel-edit" style="margin-left:8px;background:#FEF3C7;border:1px solid #F59E0B;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:800;color:#92400E;cursor:pointer;">Cancel Edit</button>
+              </div>
+              <div style="background:#ECFDF5;border:1px solid #6EE7B7;border-radius:12px;padding:8px 14px;text-align:right;">
+                <div id="id-box-caption" style="font-size:10px;font-weight:800;text-transform:uppercase;color:#065F46;">Auto-Assigned Customer ID</div>
+                <div id="generated-customer-id" class="font-mono-code" style="font-size:18px;font-weight:800;color:#0B9B2E;">15122026A1</div>
+              </div>
             </div>
           </div>
 
@@ -698,7 +704,7 @@
 
             <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap;">
               <button type="button" id="btn-clear-form" class="btn btn-secondary">Clear Form</button>
-              <button type="submit" class="btn btn-primary">Save Customer Record</button>
+              <button type="submit" id="btn-submit-entry" class="btn btn-primary">Save Customer Record</button>
             </div>
           </form>
         </div>
@@ -1013,6 +1019,7 @@
       var categoryFilter = 'ALL';
       var ocrExtractedBatch = [];
       var enteredPin = '';
+      var editingRecordId = null;
 
       function updatePinDots() {
         var dots = document.querySelectorAll('#pin-dots .pin-dot');
@@ -1669,7 +1676,66 @@
         document.getElementById('entry-net-display').textContent = '\u20B9' + net;
       }
 
+      function setEditModeUI(recId) {
+        editingRecordId = recId || null;
+        var pill = document.getElementById('edit-mode-pill');
+        var idLabel = document.getElementById('edit-mode-id-label');
+        var caption = document.getElementById('id-box-caption');
+        var submitBtn = document.getElementById('btn-submit-entry');
+        if (editingRecordId) {
+          if (pill) pill.classList.remove('hidden');
+          if (idLabel) idLabel.textContent = editingRecordId;
+          if (caption) caption.textContent = 'Editing Existing Customer ID';
+          if (submitBtn) submitBtn.textContent = 'Update Customer Record';
+          document.getElementById('generated-customer-id').textContent = editingRecordId;
+        } else {
+          if (pill) pill.classList.add('hidden');
+          if (caption) caption.textContent = 'Auto-Assigned Customer ID';
+          if (submitBtn) submitBtn.textContent = 'Save Customer Record';
+        }
+      }
+
+      function startEditingRecord(recId) {
+        var r = records.find(function (item) { return item.id === recId; });
+        if (!r) return;
+        switchView('entry');
+        setEditModeUI(r.id);
+        document.getElementById('entry-date').value = r.date || REFERENCE_TODAY;
+        document.getElementById('generated-customer-id').textContent = r.id;
+        document.getElementById('entry-mobile').value = r.mobile || '';
+        document.getElementById('entry-name').value = r.name || '';
+        document.getElementById('entry-payment').value = r.payment || 'CASH';
+        document.getElementById('entry-gross').value = r.gross || 0;
+
+        var discAmt = Number(r.discountAmount) || 0;
+        if (discAmt > 0 && String(r.discountDisplay || '').indexOf('%') !== -1) {
+          var pctMatch = String(r.discountDisplay).match(/^(\d+(?:\.\d+)?)%/);
+          document.getElementById('entry-discount').value = pctMatch ? Number(pctMatch[1]) : discAmt;
+          document.getElementById('entry-discount-type').value = pctMatch ? 'pct' : 'flat';
+        } else {
+          document.getElementById('entry-discount').value = discAmt;
+          document.getElementById('entry-discount-type').value = 'flat';
+        }
+
+        var container = document.getElementById('medicine-rows-container');
+        container.innerHTML = '';
+        if (r.items && r.items.length) {
+          r.items.forEach(function (it) {
+            addMedicineRow({ name: it.name, qty: it.qty, freq: it.freq });
+            var lastRow = container.lastElementChild;
+            if (lastRow && it.days) {
+              lastRow.querySelector('.med-days').value = it.days;
+            }
+          });
+        } else {
+          addMedicineRow({ freq: 'BD' });
+        }
+        recalcNet();
+        showToast('Editing ' + r.id + ' (' + r.name + '). Make changes and click Update Customer Record.');
+      }
+
       function resetForm() {
+        setEditModeUI(null);
         document.getElementById('entry-form').reset();
         document.getElementById('entry-date').value = REFERENCE_TODAY;
         document.getElementById('medicine-rows-container').innerHTML = '';
@@ -1681,7 +1747,8 @@
       function saveEntry(e) {
         e.preventDefault();
         var date = document.getElementById('entry-date').value || REFERENCE_TODAY;
-        var id = getNextId(date);
+        var isUpdating = Boolean(editingRecordId);
+        var id = isUpdating ? editingRecordId : getNextId(date);
         var name = document.getElementById('entry-name').value.trim().toUpperCase();
         var mobile = document.getElementById('entry-mobile').value.replace(/\D/g, '');
         var payment = document.getElementById('entry-payment').value;
@@ -1703,14 +1770,26 @@
           }
         });
 
-        records.unshift({
+        var updatedObj = {
           id: id, date: date, name: name, mobile: mobile, payment: payment,
           gross: gross, discountAmount: discountAmount, discountDisplay: discountDisplay, net: net, items: items
-        });
+        };
+
+        if (isUpdating) {
+          var idx = records.findIndex(function (r) { return r.id === id; });
+          if (idx !== -1) {
+            records[idx] = updatedObj;
+          } else {
+            records.unshift(updatedObj);
+          }
+        } else {
+          records.unshift(updatedObj);
+        }
+
         persistRecords();
         resetForm();
         renderAll();
-        showToast('Saved ' + id + ' (' + name + ') locally in browser.');
+        showToast((isUpdating ? 'Updated ' : 'Saved ') + id + ' (' + name + ') locally in browser.');
         switchView('ledger');
       }
 
@@ -1764,7 +1843,7 @@
         var allTimeSales = records.reduce(function (s, r) { return s + (Number(r.net) || 0); }, 0);
         var entryDateVal = (document.getElementById('entry-date') && document.getElementById('entry-date').value) || REFERENCE_TODAY;
 
-        document.getElementById('generated-customer-id').textContent = getNextId(entryDateVal);
+        document.getElementById('generated-customer-id').textContent = editingRecordId ? editingRecordId : getNextId(entryDateVal);
         document.getElementById('menu-next-id-pill').textContent = 'Next: ' + getNextId(REFERENCE_TODAY);
         document.getElementById('menu-alert-count').textContent = alerts.length + ' Due';
         document.getElementById('menu-card-alert-badge').textContent = alerts.length + ' Urgent';
@@ -1839,7 +1918,9 @@
                   '<div><div style="font-size:15px;font-weight:800;">' + r.name + '</div><div class="font-mono-code" style="font-size:12px;color:#64748B;">' + r.mobile + ' &bull; ' + fmtDate(r.date) + '</div></div>' +
                 '</div>' +
                 '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<button type="button" class="btn btn-secondary" data-edit-bill="' + r.id + '" style="padding:5px 10px;font-size:11px;color:#B45309;border-color:#FDE68A;background:#FFFBEB;">Edit</button>' +
                   '<button type="button" class="btn btn-secondary" data-refill-bill="' + r.id + '" style="padding:5px 10px;font-size:11px;color:#0F766E;border-color:#99F6E4;background:#F0FDFA;">Repeat / Autofill</button>' +
+                  '<button type="button" class="btn btn-secondary" data-delete-bill="' + r.id + '" style="padding:5px 10px;font-size:11px;color:#DC2626;border-color:#FECACA;background:#FEF2F2;">Delete</button>' +
                   '<span style="background:#F1F5F9;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;">' + r.payment + '</span>' +
                   ((r.discountAmount > 0) ? '<span style="background:#FFFBEB;color:#92400E;border:1px solid #FDE68A;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;">Disc: ' + r.discountDisplay + '</span>' : '') +
                   '<span class="font-mono-code" style="font-size:17px;font-weight:800;color:#0B9B2E;">\u20B9' + r.net + '</span>' +
@@ -2502,6 +2583,26 @@
           return;
         }
 
+        var editBtn = e.target.closest('[data-edit-bill]');
+        if (editBtn) {
+          startEditingRecord(editBtn.getAttribute('data-edit-bill'));
+          return;
+        }
+
+        var delBtn = e.target.closest('[data-delete-bill]');
+        if (delBtn) {
+          var delId = delBtn.getAttribute('data-delete-bill');
+          var targetRec = records.find(function (r) { return r.id === delId; });
+          var labelText = targetRec ? (targetRec.id + ' (' + targetRec.name + ')') : delId;
+          if (window.confirm('Delete ledger entry ' + labelText + '? This cannot be undone.')) {
+            records = records.filter(function (r) { return r.id !== delId; });
+            persistRecords();
+            renderAll();
+            showToast('Deleted ledger entry ' + labelText + ' and updated local storage.');
+          }
+          return;
+        }
+
         var loyaltyUseBtn = e.target.closest('[data-loyalty-apply-mobile]');
         if (loyaltyUseBtn) {
           var lMob = loyaltyUseBtn.getAttribute('data-loyalty-apply-mobile');
@@ -2619,9 +2720,15 @@
         addMedicineRow({ freq: 'BD' });
       });
       document.getElementById('btn-clear-form').addEventListener('click', resetForm);
+      document.getElementById('btn-cancel-edit').addEventListener('click', function () {
+        resetForm();
+        showToast('Edit cancelled.');
+      });
       document.getElementById('entry-form').addEventListener('submit', saveEntry);
       document.getElementById('entry-date').addEventListener('change', function () {
-        document.getElementById('generated-customer-id').textContent = getNextId(this.value || REFERENCE_TODAY);
+        if (!editingRecordId) {
+          document.getElementById('generated-customer-id').textContent = getNextId(this.value || REFERENCE_TODAY);
+        }
       });
       document.getElementById('entry-mobile').addEventListener('input', function () {
         var clean = this.value.replace(/\D/g, '');
