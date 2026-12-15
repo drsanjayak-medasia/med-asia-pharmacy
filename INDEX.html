@@ -1,0 +1,2789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Med ASIA Pharmacy | Customer & Tablet Refill Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .split-brand-bar {
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, #0B9B2E 0%, #0B9B2E 50%, #F31D11 50%, #F31D11 100%);
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
+    /* PIN LOCK OVERLAY */
+    .pin-gate-overlay {
+      position: fixed;
+      inset: 0;
+      background: #F8FAFC;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 20px;
+      max-width: 380px;
+      width: 100%;
+      padding: 28px 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid #94A3B8;
+      background: #FFFFFF;
+    }
+    .pin-dot.filled {
+      background: #0B9B2E;
+      border-color: #0B9B2E;
+    }
+    .pin-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .pin-key {
+      padding: 14px 0;
+      border-radius: 12px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      font-size: 18px;
+      font-weight: 800;
+      color: #0F172A;
+      cursor: pointer;
+    }
+    .pin-key:hover { background: #E2E8F0; }
+    .pin-key.action-key { font-size: 13px; background: #F1F5F9; }
+    .pin-key.unlock-key { background: #0B9B2E; color: #FFFFFF; border-color: #0B9B2E; font-size: 13px; }
+
+    .site-header {
+      background: #FFFFFF;
+      border-bottom: 1px solid #E2E8F0;
+      position: sticky;
+      top: 5px;
+      z-index: 50;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand-box { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: #ECFDF5; border: 1px solid #A7F3D0;
+      display: flex; align-items: center; justify-content: center;
+      color: #0B9B2E; font-weight: 800; font-size: 20px;
+    }
+    .brand-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-green { color: #0B9B2E; }
+    .brand-red { color: #F31D11; }
+    .pill-desk {
+      margin-left: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; background: #F0FDFA; color: #115E59;
+      border: 1px solid #99F6E4; border-radius: 999px;
+    }
+    .brand-sub { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #64748B; text-transform: uppercase; margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: 12px; font-size: 13px; font-weight: 800;
+      border: 1px solid transparent; cursor: pointer; text-decoration: none;
+    }
+    .btn-secondary { background: #F1F5F9; color: #1E293B; border-color: #CBD5E1; }
+    .btn-secondary:hover { background: #E2E8F0; }
+    .btn-primary { background: #0B9B2E; color: #FFFFFF; }
+    .btn-primary:hover { background: #047857; }
+    .btn-dark { background: #0F172A; color: #FFFFFF; }
+    .btn-dark:hover { background: #1E293B; }
+    .btn-sky { background: #0284C7; color: #FFFFFF; }
+    .btn-sky:hover { background: #0369A1; }
+    .btn-teal { background: #0D9488; color: #FFFFFF; }
+    .btn-teal:hover { background: #0F766E; }
+    .btn-amber { background: #D97706; color: #FFFFFF; }
+    .btn-amber:hover { background: #B45309; }
+    .btn-outline-teal { background: #FFFFFF; color: #0F766E; border: 1.5px solid #5EEAD4; }
+    .btn-outline-teal:hover { background: #F0FDFA; }
+
+    .workspace-nav { background: #F8FAFC; border-top: 1px solid #E2E8F0; }
+    .workspace-nav-inner {
+      max-width: 1280px; margin: 0 auto; padding: 10px 20px;
+      display: flex; gap: 8px; overflow-x: auto;
+    }
+    .nav-pill {
+      padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.04em; border: 1px solid #CBD5E1;
+      background: #FFFFFF; color: #334155; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nav-pill.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; }
+    .alert-count-pill { background: #F31D11; color: #FFFFFF; padding: 1px 6px; border-radius: 999px; font-size: 10px; }
+
+    .main-container { flex: 1; max-width: 1280px; width: 100%; margin: 0 auto; padding: 24px 20px; }
+    .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(15,23,42,0.04); }
+    .menu-top-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .kpi-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .kpi-box { padding: 10px 14px; border-radius: 12px; border: 1px solid #E2E8F0; background: #F8FAFC; }
+    .kpi-box.red { background: #FEF2F2; border-color: #FECACA; }
+    .kpi-box.green { background: #ECFDF5; border-color: #A7F3D0; }
+    .kpi-box.amber { background: #FFFBEB; border-color: #FDE68A; }
+    .kpi-box.sky { background: #F0F9FF; border-color: #BAE6FD; }
+    .kpi-label { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #64748B; }
+    .kpi-box.red .kpi-label { color: #B91C1C; }
+    .kpi-box.green .kpi-label { color: #065F46; }
+    .kpi-box.amber .kpi-label { color: #92400E; }
+    .kpi-box.sky .kpi-label { color: #075985; }
+    .kpi-val { font-size: 16px; font-weight: 800; margin-top: 2px; }
+    .kpi-box.red .kpi-val { color: #F31D11; }
+    .kpi-box.green .kpi-val { color: #0B9B2E; }
+    .kpi-box.amber .kpi-val { color: #B45309; }
+    .kpi-box.sky .kpi-val { color: #0369A1; }
+
+    .bento-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; margin-top: 20px; }
+    .bento-btn {
+      text-align: left; background: #FFFFFF; border: 2px solid #E2E8F0; border-radius: 16px;
+      padding: 20px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+      width: 100%;
+    }
+    .bento-btn:hover { border-color: #0B9B2E; background: #F0FDF4; }
+    .bento-btn.alert-card { border-color: #FECACA; }
+    .bento-btn.alert-card:hover { border-color: #F31D11; background: #FEF2F2; }
+    .bento-btn.dark-card { background: #0F172A; border-color: #0F172A; color: #FFFFFF; }
+    .bento-btn.dark-card:hover { background: #1E293B; }
+    .bento-btn.export-card { border-color: #FDE68A; }
+    .bento-btn.export-card:hover { border-color: #D97706; background: #FFFBEB; }
+    .bento-num { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; background: #DCFCE7; color: #0B9B2E; }
+    .bento-btn.alert-card .bento-num { background: #FEE2E2; color: #F31D11; }
+    .bento-btn.dark-card .bento-num { background: rgba(16,185,129,0.2); color: #34D399; }
+    .bento-btn.export-card .bento-num { background: #FEF3C7; color: #B45309; }
+    .bento-title { font-size: 18px; font-weight: 800; margin: 12px 0 6px; }
+    .bento-desc { font-size: 13px; color: #475569; line-height: 1.5; }
+    .bento-btn.dark-card .bento-desc { color: #CBD5E1; }
+    .bento-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid #F1F5F9; font-size: 13px; font-weight: 800; color: #0B9B2E; display: flex; justify-content: space-between; }
+    .bento-btn.alert-card .bento-foot { color: #F31D11; }
+    .bento-btn.dark-card .bento-foot { border-top-color: #334155; color: #34D399; }
+    .bento-btn.export-card .bento-foot { color: #B45309; }
+
+    /* OCR Scan Box */
+    .ocr-scan-card {
+      background: #F4FBF9;
+      border: 1.5px solid #99F6E4;
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-top: 16px;
+      margin-bottom: 18px;
+    }
+    .ocr-scan-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0F5149;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      line-height: 1.35;
+    }
+    .ocr-scan-sub {
+      font-size: 13px;
+      color: #475569;
+      margin: 8px 0 16px 28px;
+      line-height: 1.45;
+    }
+    .ocr-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-left: 28px;
+    }
+    .ocr-btn-solid {
+      background: #0D8A7B;
+      color: #FFFFFF;
+      border: 1.5px solid #0D8A7B;
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ocr-btn-outline {
+      background: #FFFFFF;
+      color: #0D8A7B;
+      border: 1.5px solid #80CBC4;
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ocr-workspace {
+      margin-top: 18px;
+      background: #FFFFFF;
+      border: 1.5px solid #5EEAD4;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .ocr-split {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .ocr-split { grid-template-columns: 1fr; } }
+    .ocr-preview-img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+    }
+    .parsed-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .parsed-customer-card {
+      border: 1.5px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 12px;
+      background: #F8FAFC;
+    }
+    .raw-ocr-box {
+      width: 100%;
+      min-height: 90px;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      font-size: 11px;
+      background: #F8FAFC;
+    }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .field-label { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; color: #475569; margin-bottom: 6px; }
+    .input-control { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #CBD5E1; font-size: 13px; font-weight: 600; background: #FFFFFF; }
+    .input-control:focus { outline: none; border-color: #0B9B2E; box-shadow: 0 0 0 3px rgba(11,155,46,0.12); }
+
+    .autofill-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; align-items: center; }
+    .patient-chip {
+      background: #FFFFFF; border: 1px solid #5EEAD4; color: #0F766E; border-radius: 999px;
+      padding: 5px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .patient-chip:hover { background: #0D9488; color: #FFFFFF; border-color: #0D9488; }
+
+    .med-panel { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px; padding: 16px; margin-top: 16px; }
+    .med-row { display: grid; grid-template-columns: 2.5fr 1fr 1.2fr 1fr auto; gap: 10px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; margin-bottom: 10px; align-items: end; }
+    @media (max-width: 720px) { .med-row { grid-template-columns: 1fr 1fr; } }
+    .bill-box { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 14px; padding: 16px; margin-top: 16px; }
+    .net-display { padding: 9px 12px; border-radius: 10px; background: #0B9B2E; color: #FFFFFF; font-size: 18px; font-weight: 800; }
+    .alert-banner { background: #DC2626; color: #FFFFFF; border-radius: 16px; padding: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .alert-card-item { background: #FEF2F2; border: 2px solid #F31D11; border-radius: 14px; padding: 16px; }
+    .ledger-item { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .med-chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
+    .med-chip { padding: 8px 10px; border-radius: 10px; border: 1px solid #E2E8F0; background: #F8FAFC; font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .med-chip.due { background: #FEF2F2; border-color: #FCA5A5; color: #7F1D1D; }
+
+    .report-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+    .report-table th { background: #F1F5F9; text-align: left; padding: 8px 10px; border: 1px solid #CBD5E1; font-weight: 800; }
+    .report-table td { padding: 8px 10px; border: 1px solid #E2E8F0; }
+
+    .toast-wrap { max-width: 1280px; width: 100%; margin: 14px auto 0; padding: 0 20px; }
+    .toast-box { background: #ECFDF5; border: 1px solid #6EE7B7; color: #064E3B; padding: 12px 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+    .modal-card { background: #FFFFFF; border-radius: 16px; max-width: 860px; width: 100%; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35); max-height: 92vh; display: flex; flex-direction: column; }
+    .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+    .pdf-preview-scroll { max-height: 360px; overflow-y: auto; border: 1px solid #CBD5E1; border-radius: 10px; background: #FFFFFF; padding: 14px; }
+    .loyalty-star-silver { color: #64748B; font-size: 20px; line-height: 1; }
+    .loyalty-star-gold { color: #D97706; font-size: 20px; line-height: 1; }
+    .loyalty-star-none { color: #CBD5E1; font-size: 20px; line-height: 1; }
+    .loyalty-result-card {
+      border: 1.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 16px;
+      background: #FFFFFF;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .loyalty-result-card.tier-gold { border-color: #F59E0B; background: #FFFBEB; }
+    .loyalty-result-card.tier-silver { border-color: #94A3B8; background: #F8FAFC; }
+    .hidden { display: none !important; }
+
+    @media print {
+      #app-shell, #save-mail-modal, #pin-gate-overlay { display: none !important; }
+      #print-only-container { display: block !important; width: 100% !important; background: #FFFFFF !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="print-only-container" class="hidden"></div>
+
+  <!-- STAFF PIN GATE (PIN: 9392) -->
+  <div id="pin-gate-overlay" class="pin-gate-overlay">
+    <div class="split-brand-bar" style="position:fixed;top:0;left:0;right:0;"></div>
+    <div class="pin-card">
+      <div class="brand-icon" style="margin:0 auto 12px;">+</div>
+      <div class="brand-title"><span class="brand-green">Med</span><span class="brand-red">ASIA</span> Pharmacy</div>
+      <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:#64748B;text-transform:uppercase;margin-top:4px;">Staff PIN Required</div>
+      <p style="font-size:13px;color:#475569;margin:10px 0 0;">Enter 4-digit pharmacy counter PIN to access daily records &amp; customer data.</p>
+
+      <div class="pin-dots" id="pin-dots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <div id="pin-error-msg" style="font-size:12px;font-weight:800;color:#F31D11;min-height:18px;"></div>
+
+      <div class="pin-keypad">
+        <button type="button" class="pin-key" data-pin-digit="1">1</button>
+        <button type="button" class="pin-key" data-pin-digit="2">2</button>
+        <button type="button" class="pin-key" data-pin-digit="3">3</button>
+        <button type="button" class="pin-key" data-pin-digit="4">4</button>
+        <button type="button" class="pin-key" data-pin-digit="5">5</button>
+        <button type="button" class="pin-key" data-pin-digit="6">6</button>
+        <button type="button" class="pin-key" data-pin-digit="7">7</button>
+        <button type="button" class="pin-key" data-pin-digit="8">8</button>
+        <button type="button" class="pin-key" data-pin-digit="9">9</button>
+        <button type="button" class="pin-key action-key" id="btn-pin-clear">Clear</button>
+        <button type="button" class="pin-key" data-pin-digit="0">0</button>
+        <button type="button" class="pin-key unlock-key" id="btn-pin-enter">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-shell">
+    <div class="split-brand-bar"></div>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-box" data-action="view" data-view="menu">
+          <div class="brand-icon">+</div>
+          <div>
+            <div class="brand-title">
+              <span class="brand-green">Med</span><span class="brand-red">ASIA</span>
+              <span class="pill-desk">Pharmacy Desk</span>
+            </div>
+            <div class="brand-sub">HELP . QUALITY . TRUST &bull; Mogappair, Chennai</div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="btn-main-menu" data-action="view" data-view="menu" class="btn btn-secondary hidden">
+            &#9776; Main Menu
+          </button>
+          <button type="button" id="btn-lock-app" class="btn btn-secondary" title="Lock Pharmacy Desk">
+            &#128274; Lock
+          </button>
+          <button type="button" id="btn-save-exit-top" class="btn btn-primary">
+            &#128190; Save &amp; Exit
+          </button>
+        </div>
+      </div>
+
+      <div id="workspace-nav-bar" class="workspace-nav hidden">
+        <div class="workspace-nav-inner">
+          <button type="button" id="nav-btn-entry" data-action="view" data-view="entry" class="nav-pill">01 &bull; Daily Entry</button>
+          <button type="button" id="nav-btn-alerts" data-action="view" data-view="alerts" class="nav-pill">
+            02 &bull; Red Refill Alerts <span id="nav-alert-badge" class="alert-count-pill">0</span>
+          </button>
+          <button type="button" id="nav-btn-ledger" data-action="view" data-view="ledger" class="nav-pill">03 &bull; Daily Ledger</button>
+          <button type="button" id="nav-btn-loyalty" data-action="view" data-view="loyalty" class="nav-pill">04 &bull; LOYALTY BONUS</button>
+          <button type="button" id="nav-btn-customers" data-action="view" data-view="customers" class="nav-pill">05 &bull; Customer Categories</button>
+          <button type="button" id="nav-btn-extract" data-action="open-hub" class="nav-pill">06 &bull; Daily Entry Extract</button>
+          <button type="button" id="nav-btn-monthly" data-action="view" data-view="monthly" class="nav-pill">07 &bull; Last Month Export</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="toast-banner" class="toast-wrap hidden">
+      <div class="toast-box">
+        <span id="toast-message">Saved locally in browser.</span>
+        <button type="button" id="btn-dismiss-toast" style="background:none;border:none;font-weight:800;color:#065F46;cursor:pointer;">Dismiss</button>
+      </div>
+    </div>
+
+    <main class="main-container">
+      <!-- MENU VIEW -->
+      <section id="view-menu">
+        <div class="card menu-top-banner">
+          <div>
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#065F46;margin-bottom:4px;">PIN-Protected Pharmacy Register &amp; Refill Triage</div>
+            <h1 style="margin:0;font-size:26px;font-weight:800;">How can we help you today?</h1>
+            <p style="margin:4px 0 0;font-size:13px;color:#475569;">1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 &bull; Ph: 090428 69392</p>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi-box">
+              <div class="kpi-label">Active Date</div>
+              <div class="kpi-val font-mono-code">15/12/2026</div>
+            </div>
+            <div class="kpi-box red">
+              <div class="kpi-label">Red Refill Alerts</div>
+              <div id="menu-alert-count" class="kpi-val font-mono-code">0 Due</div>
+            </div>
+            <div class="kpi-box green">
+              <div class="kpi-label">Total Recorded</div>
+              <div id="menu-total-sales" class="kpi-val font-mono-code">&#8377;0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-grid">
+          <button type="button" data-action="view" data-view="entry" class="bento-btn">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num">01</div>
+                <span id="menu-next-id-pill" class="font-mono-code" style="font-size:11px;font-weight:800;background:#ECFDF5;color:#065F46;padding:4px 10px;border-radius:999px;border:1px solid #A7F3D0;">Next: 15122026A1</span>
+              </div>
+              <div class="bento-title">1. Daily Entry Register &amp; Paper Scan</div>
+              <div class="bento-desc">Scan/upload register paper or enter daily customer IDs (15122026A1, A2...), mobile numbers, tablets, OD/BD/TDS dosages, and discounts.</div>
+            </div>
+            <div class="bento-foot"><span>Open Entry &amp; Paper Scan</span><span>&rarr;</span></div>
+          </button>
+
+          <button type="button" data-action="view" data-view="alerts" class="bento-btn alert-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num">02</div>
+                <span id="menu-card-alert-badge" style="font-size:11px;font-weight:800;background:#F31D11;color:#FFFFFF;padding:4px 10px;border-radius:999px;">0 Urgent</span>
+              </div>
+              <div class="bento-title">2. Red Refill Alerts</div>
+              <div class="bento-desc">Red notifications when tablets are finishing or overdue, with 1-click WhatsApp check-ins asking if they want more.</div>
+            </div>
+            <div class="bento-foot"><span>Check Red Notifications</span><span>&rarr;</span></div>
+          </button>
+
+          <button type="button" data-action="view" data-view="ledger" class="bento-btn">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num" style="background:#CCFBF1;color:#0F766E;">03</div>
+                <span id="menu-ledger-count" style="font-size:11px;font-weight:800;background:#F0FDFA;color:#0F766E;padding:4px 10px;border-radius:999px;border:1px solid #99F6E4;">5 Bills</span>
+              </div>
+              <div class="bento-title">3. Daily Ledger &amp; Bills</div>
+              <div class="bento-desc">View daily collection amount, total customers today, total discounts given today, and full itemized tablet records.</div>
+            </div>
+            <div class="bento-foot" style="color:#0F766E;"><span>View Full Ledger</span><span>&rarr;</span></div>
+          </button>
+
+          <button type="button" data-action="view" data-view="loyalty" class="bento-btn export-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num">04</div>
+                <span style="font-size:11px;font-weight:800;background:#FEF3C7;color:#92400E;padding:4px 10px;border-radius:999px;border:1px solid #FDE68A;">Silver 5% &bull; Gold 10%</span>
+              </div>
+              <div class="bento-title">4. LOYALTY BONUS</div>
+              <div class="bento-desc">Search by Name, Phone Number, or ID to view customer visit count, Silver Star (2nd visit = 5% discount), or Gold Star (&gt;2 visits = 10% discount).</div>
+            </div>
+            <div class="bento-foot"><span>Open LOYALTY BONUS</span><span>&rarr;</span></div>
+          </button>
+
+          <button type="button" data-action="view" data-view="customers" class="bento-btn">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num" style="background:#E0F2FE;color:#0369A1;">05</div>
+                <span style="font-size:11px;font-weight:800;background:#F0F9FF;color:#0369A1;padding:4px 10px;border-radius:999px;border:1px solid #BAE6FD;">Auto-Classified</span>
+              </div>
+              <div class="bento-title">5. Customer Categories</div>
+              <div class="bento-desc">Automatically classifies patients into Monthly Order, Regular Customer, and One-Time Customer.</div>
+            </div>
+            <div class="bento-foot" style="color:#0369A1;"><span>Browse Customer Profiles</span><span>&rarr;</span></div>
+          </button>
+
+          <button type="button" data-action="open-hub" class="bento-btn dark-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num">06</div>
+                <span style="font-size:11px;font-weight:800;background:rgba(16,185,129,0.2);color:#6EE7B7;padding:4px 12px;border-radius:999px;">PDF Extract + Email Attachment</span>
+              </div>
+              <div class="bento-title">6. Daily Entry Extract</div>
+              <div class="bento-desc">Saves locally, downloads the formatted A4 PDF report, and opens your email app with the PDF ready for medasiapc@gmail.com.</div>
+            </div>
+            <div class="bento-foot"><span>Open Daily Entry Extract</span><span>&rarr;</span></div>
+          </button>
+
+          <button type="button" data-action="view" data-view="monthly" class="bento-btn">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num" style="background:#FEF3C7;color:#B45309;">07</div>
+                <span style="font-size:11px;font-weight:800;background:#FFFBEB;color:#92400E;padding:4px 10px;border-radius:999px;border:1px solid #FDE68A;">Date Range Analytics</span>
+              </div>
+              <div class="bento-title">7. Last Month Export</div>
+              <div class="bento-desc">Filter any date range to export overall pharmacy sales, top tablets bought &amp; counts, Monthly, Regular &amp; One-Time customer reports.</div>
+            </div>
+            <div class="bento-foot" style="color:#B45309;"><span>Open Last Month Export</span><span>&rarr;</span></div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 01. DAILY ENTRY VIEW -->
+      <section id="view-entry" class="hidden">
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0B9B2E;">01 &bull; Daily Counter Entry</div>
+              <h2 style="margin:4px 0 0;font-size:22px;font-weight:800;">Record Customer &amp; Tablet Supply</h2>
+            </div>
+            <div style="background:#ECFDF5;border:1px solid #6EE7B7;border-radius:12px;padding:8px 14px;text-align:right;">
+              <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:#065F46;">Auto-Assigned Customer ID</div>
+              <div id="generated-customer-id" class="font-mono-code" style="font-size:18px;font-weight:800;color:#0B9B2E;">15122026A1</div>
+            </div>
+          </div>
+
+          <!-- OCR & Excel / File Autofill Box -->
+          <div class="ocr-scan-card">
+            <div class="ocr-scan-title">
+              <span style="font-size:18px;color:#0D8A7B;">&#10024;</span>
+              <span>OCR PAPER SCAN &amp; EXCEL / FILE AUTOFILL &mdash; SCAN PAPER OR UPLOAD EXCEL (.XLSX, .XLS, .CSV) / IMAGE</span>
+            </div>
+            <p class="ocr-scan-sub">
+              Take a photo of your handwritten register, upload an image (Tesseract OCR), or upload an Excel sheet (.xlsx, .xls, .csv) / text file to automatically extract customer records, tablets, dosages, and amounts. Verify all fields manually before saving.
+            </p>
+            <div class="ocr-btn-row">
+              <button type="button" id="btn-take-photo" class="ocr-btn-solid">&#128247; Take Photo</button>
+              <button type="button" id="btn-upload-autofill" class="ocr-btn-outline">&#128196; Upload Image / Excel &amp; Autofill</button>
+              <input type="file" id="ocr-camera-input" accept="image/*" capture="environment" class="hidden" />
+              <input type="file" id="ocr-file-input" accept="image/*,.xlsx,.xls,.csv,.txt,.json" class="hidden" />
+              <span id="ocr-status-text" style="font-size:12px;font-weight:800;color:#0F766E;"></span>
+            </div>
+
+            <div id="ocr-workspace" class="ocr-workspace hidden">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #E2E8F0;margin-bottom:12px;">
+                <div>
+                  <span style="background:#ECFDF5;color:#065F46;border:1px solid #6EE7B7;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;">Paper Scan Extracted</span>
+                  <span id="ocr-summary-label" style="font-size:13px;font-weight:800;margin-left:8px;">Review extracted entries below:</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="btn-save-all-ocr" class="btn btn-primary" style="padding:7px 14px;font-size:12px;">Confirm &amp; Save All Extracted to Ledger</button>
+                  <button type="button" id="btn-close-ocr" class="btn btn-secondary" style="padding:7px 12px;font-size:12px;">Close Scan</button>
+                </div>
+              </div>
+
+              <div class="ocr-split">
+                <div>
+                  <div class="field-label" id="ocr-preview-label">Uploaded File / Paper Preview</div>
+                  <img id="ocr-preview-img" class="ocr-preview-img" alt="Uploaded register sheet" />
+                  <div id="ocr-file-badge" class="hidden" style="background:#F0FDFA;border:1.5px solid #5EEAD4;border-radius:10px;padding:14px;font-size:12px;color:#0F5149;">
+                    <div style="font-weight:800;font-size:13px;" id="ocr-file-badge-name">Excel Sheet Loaded</div>
+                    <div style="margin-top:4px;color:#475569;" id="ocr-file-badge-meta">Parsed spreadsheet rows into customer bills.</div>
+                  </div>
+                  <div style="margin-top:10px;">
+                    <label class="field-label" for="ocr-raw-text">Raw Extracted Text / Spreadsheet Rows (Editable)</label>
+                    <textarea id="ocr-raw-text" class="raw-ocr-box font-mono-code"></textarea>
+                    <button type="button" id="btn-reparse-raw" class="btn btn-outline-teal" style="margin-top:6px;width:100%;padding:7px;font-size:12px;">Re-Parse Edited Text</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="field-label">Detected Customer Bills</div>
+                  <div id="ocr-parsed-cards" class="parsed-cards-grid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="autofill-chips">
+            <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0F766E;">Returning Patients:</span>
+            <div id="quick-patient-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+
+          <form id="entry-form" style="margin-top:10px;">
+            <div class="grid-4">
+              <div>
+                <label class="field-label" for="entry-date">Bill Date</label>
+                <input type="date" id="entry-date" value="2026-12-15" required class="input-control font-mono-code" />
+              </div>
+              <div>
+                <label class="field-label" for="entry-mobile">Mobile Number</label>
+                <input type="tel" id="entry-mobile" list="saved-mobiles-list" placeholder="e.g. 9840116548" required class="input-control font-mono-code" />
+                <datalist id="saved-mobiles-list"></datalist>
+              </div>
+              <div>
+                <label class="field-label" for="entry-name">Customer Name</label>
+                <input type="text" id="entry-name" list="saved-names-list" placeholder="e.g. HARI" required class="input-control" style="text-transform:uppercase;" />
+                <datalist id="saved-names-list"></datalist>
+              </div>
+              <div>
+                <label class="field-label" for="entry-payment">Payment Mode</label>
+                <select id="entry-payment" class="input-control">
+                  <option value="CASH">CASH</option>
+                  <option value="G-PAY">G-PAY</option>
+                  <option value="CARD">CARD</option>
+                  <option value="CREDIT">CREDIT / PENDING</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="med-panel">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+                <div>
+                  <div style="font-size:13px;font-weight:800;text-transform:uppercase;">Medicines / Tablets Purchased</div>
+                  <div style="font-size:11px;color:#64748B;">Verify extracted items &amp; choose OD (1/day), BD (2/day), TDS (3/day), or SOS.</div>
+                </div>
+                <button type="button" id="btn-add-med-row" class="btn btn-dark" style="padding:6px 12px;font-size:12px;">+ Add Tablet Row</button>
+              </div>
+              <datalist id="saved-medicines-list"></datalist>
+              <div id="medicine-rows-container"></div>
+            </div>
+
+            <div class="bill-box grid-3">
+              <div>
+                <label class="field-label" for="entry-gross">Gross Bill Amount (&#8377;)</label>
+                <input type="number" id="entry-gross" value="0" min="0" step="1" required class="input-control font-mono-code" />
+              </div>
+              <div>
+                <label class="field-label" for="entry-discount">Discount Given (&#8377; or %)</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="number" id="entry-discount" value="0" min="0" step="1" class="input-control font-mono-code" />
+                  <select id="entry-discount-type" class="input-control" style="width:76px;">
+                    <option value="flat">&#8377;</option>
+                    <option value="pct">%</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">Final Net Paid (&#8377;)</label>
+                <div id="entry-net-display" class="net-display font-mono-code">&#8377;0</div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap;">
+              <button type="button" id="btn-clear-form" class="btn btn-secondary">Clear Form</button>
+              <button type="submit" class="btn btn-primary">Save Customer Record</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 02. RED REFILL ALERTS VIEW -->
+      <section id="view-alerts" class="hidden">
+        <div class="alert-banner">
+          <div>
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;opacity:0.9;">Urgent Pharmacy Follow-Up</div>
+            <h2 style="margin:4px 0 0;font-size:22px;font-weight:800;">Red Refill Notifications</h2>
+            <div style="font-size:13px;opacity:0.95;margin-top:4px;">Tablets finishing today, tomorrow, or overdue based on OD / BD / TDS consumption.</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.18);padding:10px 16px;border-radius:12px;text-align:center;">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;">Active Alerts</div>
+            <div id="alerts-header-count" class="font-mono-code" style="font-size:24px;font-weight:800;">0</div>
+          </div>
+        </div>
+        <div id="alerts-list-container" class="grid-2"></div>
+      </section>
+
+      <!-- 03. DAILY LEDGER VIEW (WITH TODAY'S TOTALS, CUSTOMERS TODAY & DISCOUNTS TODAY) -->
+      <section id="view-ledger" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0F766E;">03 &bull; Digitized Register</div>
+              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Daily Customer &amp; Tablet Ledger</h2>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <input type="text" id="ledger-search" placeholder="Search ID, name, mobile, tablet..." class="input-control" style="width:230px;" />
+              <select id="ledger-date-filter" class="input-control" style="width:175px;">
+                <option value="ALL">All Dates</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Daily Ledger Summary Metrics Bar -->
+          <div class="kpi-row" style="margin-top:14px;">
+            <div class="kpi-box green" style="flex:1;min-width:170px;">
+              <div id="ledger-kpi-sales-label" class="kpi-label">Total Amount (Selected)</div>
+              <div id="ledger-kpi-sales" class="kpi-val font-mono-code">&#8377;0</div>
+            </div>
+            <div class="kpi-box sky" style="flex:1;min-width:170px;">
+              <div id="ledger-kpi-cust-label" class="kpi-label">Total No. of Customers Today</div>
+              <div id="ledger-kpi-cust" class="kpi-val font-mono-code">0 Customers</div>
+            </div>
+            <div class="kpi-box amber" style="flex:1;min-width:170px;">
+              <div id="ledger-kpi-disc-label" class="kpi-label">Total Discounts Given Today</div>
+              <div id="ledger-kpi-disc" class="kpi-val font-mono-code">&#8377;0</div>
+            </div>
+            <div class="kpi-box" style="flex:1;min-width:170px;">
+              <div class="kpi-label">All-Time Register Total</div>
+              <div id="ledger-kpi-alltime" class="kpi-val font-mono-code">&#8377;0</div>
+            </div>
+          </div>
+        </div>
+        <div id="ledger-cards-container"></div>
+      </section>
+
+      <!-- 04. LOYALTY BONUS VIEW -->
+      <section id="view-loyalty" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#B45309;">04 &bull; LOYALTY BONUS</div>
+              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Customer Star Tier &amp; Recommended Discount Lookup</h2>
+              <p style="margin:4px 0 0;font-size:13px;color:#475569;">Search by Customer Name, Phone Number, or Customer ID. <strong>2nd Visit = Silver Star (5% Discount)</strong> &bull; <strong>More than 2 Visits (&gt;2) = Gold Star (10% Discount)</strong>.</p>
+            </div>
+            <div class="kpi-row">
+              <div class="kpi-box">
+                <div class="kpi-label">2nd Visit Tier</div>
+                <div class="kpi-val">&#9733; Silver Star &rarr; 5%</div>
+              </div>
+              <div class="kpi-box amber">
+                <div class="kpi-label">&gt;2 Visits Tier</div>
+                <div class="kpi-val">&#9733; Gold Star &rarr; 10%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Search Controls: Search By (Name / Phone Number / ID) + Query Input -->
+          <div class="grid-3" style="margin-top:16px;align-items:end;">
+            <div>
+              <label class="field-label" for="loyalty-search-type">Search Option</label>
+              <select id="loyalty-search-type" class="input-control">
+                <option value="ALL">All (Name, Phone Number, or ID)</option>
+                <option value="NAME">Customer Name</option>
+                <option value="PHONE">Phone Number</option>
+                <option value="ID">Customer ID (e.g. 14122026A1)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="loyalty-search-input">Type Name, Phone Number, or ID</label>
+              <input type="text" id="loyalty-search-input" placeholder="e.g. HARI, 7339055412, or 14122026A1" class="input-control font-mono-code" />
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="btn-loyalty-search" class="btn btn-primary" style="flex:1;">Search Loyalty</button>
+              <button type="button" id="btn-loyalty-reset" class="btn btn-secondary">Show All</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="loyalty-results-container"></div>
+      </section>
+
+      <!-- 05. CUSTOMER CATEGORIES VIEW -->
+      <section id="view-customers" class="hidden">
+        <div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div>
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0369A1;">04 &bull; Automated Patient Segmentation</div>
+            <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Customer Categories</h2>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" data-action="cat" data-cat="ALL" class="nav-pill active">All</button>
+            <button type="button" data-action="cat" data-cat="Monthly Order" class="nav-pill">Monthly Order</button>
+            <button type="button" data-action="cat" data-cat="Regular Customer" class="nav-pill">Regular</button>
+            <button type="button" data-action="cat" data-cat="One-Time Customer" class="nav-pill">One-Time</button>
+          </div>
+        </div>
+        <div id="customers-grid-container" class="grid-3"></div>
+      </section>
+
+      <!-- 06. LAST MONTH EXPORT VIEW -->
+      <section id="view-monthly" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#B45309;">06 &bull; Monthly Analytics &amp; Export</div>
+              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Last Month Export &amp; Pharmacy Summary</h2>
+              <p style="margin:4px 0 0;font-size:13px;color:#475569;">Select start and end dates to calculate overall pharmacy sales, top tablets bought &amp; counts, Monthly Customers, and Regular Customers.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input type="email" id="monthly-recipient-email" value="medasiapc@gmail.com" class="input-control font-mono-code" style="width:210px;padding:8px 10px;font-size:12px;" placeholder="Recipient email" />
+              <button type="button" id="btn-mail-monthly-pdf" class="btn btn-sky">&#9993; Mail Monthly PDF</button>
+              <button type="button" id="btn-export-monthly-pdf" class="btn btn-primary">&#8595; Download Monthly Report PDF</button>
+              <button type="button" id="btn-export-monthly-csv" class="btn btn-amber">&#8595; Download CSV</button>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-top:16px;align-items:end;">
+            <div>
+              <label class="field-label" for="export-from-date">From Date</label>
+              <input type="date" id="export-from-date" value="2026-12-01" class="input-control font-mono-code" />
+            </div>
+            <div>
+              <label class="field-label" for="export-to-date">To Date</label>
+              <input type="date" id="export-to-date" value="2026-12-31" class="input-control font-mono-code" />
+            </div>
+            <div>
+              <button type="button" id="btn-run-monthly-filter" class="btn btn-dark" style="width:100%;">Generate Report for Dates</button>
+            </div>
+            <div>
+              <button type="button" id="btn-preset-last-month" class="btn btn-secondary" style="width:100%;">Last 30 Days</button>
+            </div>
+          </div>
+
+          <!-- Monthly Summary KPIs -->
+          <div class="kpi-row" style="margin-top:18px;">
+            <div class="kpi-box green" style="flex:1;min-width:170px;">
+              <div class="kpi-label">Overall Pharmacy Sales</div>
+              <div id="m-kpi-sales" class="kpi-val font-mono-code">&#8377;0</div>
+            </div>
+            <div class="kpi-box amber" style="flex:1;min-width:170px;">
+              <div class="kpi-label">Total Discounts Given</div>
+              <div id="m-kpi-disc" class="kpi-val font-mono-code">&#8377;0</div>
+            </div>
+            <div class="kpi-box sky" style="flex:1;min-width:170px;">
+              <div class="kpi-label">Total Bills / Tablets Sold</div>
+              <div id="m-kpi-bills" class="kpi-val font-mono-code">0 Bills / 0 Tabs</div>
+            </div>
+            <div class="kpi-box" style="flex:1;min-width:170px;">
+              <div class="kpi-label">Monthly / Regular / One-Time</div>
+              <div id="m-kpi-segments" class="kpi-val font-mono-code">0 Monthly / 0 Regular</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Most Tablets Bought & Counts -->
+          <div class="card">
+            <h3 style="margin:0 0 8px;font-size:16px;font-weight:800;">Most Tablets Bought &amp; Total Counts</h3>
+            <div id="monthly-top-tablets-box"></div>
+          </div>
+
+          <!-- Monthly & Regular Customer Reports -->
+          <div class="card">
+            <h3 style="margin:0 0 8px;font-size:16px;font-weight:800;">Monthly, Regular &amp; One-Time Customer Report</h3>
+            <div id="monthly-customers-report-box"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 05. DAILY ENTRY EXTRACT MODAL (PDF-FOCUSED EMAIL & DOWNLOAD) -->
+  <div id="save-mail-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="split-brand-bar"></div>
+      <div style="padding:16px 20px;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <span style="font-size:11px;font-weight:800;background:#ECFDF5;color:#065F46;padding:3px 10px;border-radius:999px;border:1px solid #A7F3D0;">&#10003; Saved Locally in Browser Storage</span>
+          <h3 style="margin:6px 0 0;font-size:19px;font-weight:800;">05 &bull; Daily Entry Extract (PDF &amp; Email)</h3>
+        </div>
+        <button type="button" id="btn-close-hub" class="btn btn-secondary">Close &times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;">
+          <div style="flex:1;min-width:220px;">
+            <label class="field-label" for="recipient-email-input">Recipient Email Address</label>
+            <input type="email" id="recipient-email-input" value="medasiapc@gmail.com" class="input-control font-mono-code" />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="btn-copy-email" class="btn btn-secondary">Copy Email &amp; Download PDF</button>
+            <button type="button" id="btn-open-mail" class="btn btn-sky">Open Mail App with PDF</button>
+          </div>
+        </div>
+
+        <div style="background:#F1F5F9;border:1px solid #CBD5E1;border-radius:12px;padding:14px;margin-top:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <span style="font-size:12px;font-weight:800;text-transform:uppercase;">Daily Entry Extract A4 PDF Sheet</span>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="btn-download-pdf" class="btn btn-primary" style="padding:7px 14px;font-size:12px;">&#8595; Download PDF File</button>
+              <button type="button" id="btn-print-sheet" class="btn btn-dark" style="padding:7px 14px;font-size:12px;">Print PDF</button>
+            </div>
+          </div>
+          <div id="printable-report-sheet" class="pdf-preview-scroll"></div>
+        </div>
+      </div>
+
+      <div style="padding:14px 20px;background:#F8FAFC;border-top:1px solid #E2E8F0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+        <span style="font-size:12px;color:#64748B;">Clicking <strong>Open Mail App with PDF</strong> downloads the PDF file and opens your email client addressed to your recipient.</span>
+        <button type="button" id="btn-done-menu" class="btn btn-primary">Done &amp; Return to Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var PRIMARY_STORAGE_KEY = 'med_asia_pharmacy_master_records';
+      var LEGACY_KEYS = [
+        'med_asia_pharmacy_records_v5',
+        'med_asia_pharmacy_records_v4',
+        'med_asia_pharmacy_records_v3',
+        'med_asia_pharmacy_records_v2',
+        'med_asia_pharmacy_records_v1'
+      ];
+      var EMAIL_KEY = 'med_asia_preferred_email_master';
+      var STAFF_PIN = '9392';
+      var PIN_SESSION_KEY = 'med_asia_pin_unlocked_9392';
+      var REFERENCE_TODAY = '2026-12-15';
+
+      var SEED_RECORDS = [
+        {
+          id: '14122026A1', date: '2026-12-14', name: 'HARI', mobile: '7339055412', payment: 'CASH',
+          gross: 137, discountAmount: 0, discountDisplay: '\u20B90', net: 137,
+          items: [
+            { name: 'COFSILS', qty: 5, freq: 'SOS', perDay: 2, days: 3 },
+            { name: 'T. AZITHRAL 500MG', qty: 1, freq: 'OD', perDay: 1, days: 1 },
+            { name: 'T. CHESTON COLD', qty: 1, freq: 'BD', perDay: 2, days: 1 },
+            { name: 'T. PANTOSEC 40MG', qty: 2, freq: 'OD', perDay: 1, days: 2 },
+            { name: 'T. PARACIP 500MG', qty: 2, freq: 'BD', perDay: 2, days: 1 },
+            { name: 'T. PRIMOLUT-N', qty: 2, freq: 'BD', perDay: 2, days: 1 },
+            { name: 'T. CYCLOPAM', qty: 4, freq: 'BD', perDay: 2, days: 2 },
+            { name: 'T. ALDIGESIC-P', qty: 2, freq: 'BD', perDay: 2, days: 1 }
+          ]
+        },
+        {
+          id: '14122026A2', date: '2026-12-14', name: 'PRETHI', mobile: '7095069935', payment: 'G-PAY',
+          gross: 413, discountAmount: 0, discountDisplay: '\u20B90', net: 413,
+          items: [
+            { name: 'REAL CARE BODY WIPES', qty: 1, freq: 'SOS', perDay: 1, days: 1 },
+            { name: 'FACE MASK', qty: 3, freq: 'OD', perDay: 1, days: 3 },
+            { name: 'BETADINE', qty: 1, freq: 'BD', perDay: 2, days: 1 },
+            { name: 'NIVARAN', qty: 3, freq: 'BD', perDay: 2, days: 2 }
+          ]
+        },
+        {
+          id: '14122026A3', date: '2026-12-14', name: 'SARASWATHI', mobile: '9566155774', payment: 'CASH',
+          gross: 83, discountAmount: 0, discountDisplay: '\u20B90', net: 83,
+          items: [
+            { name: 'T. ALDIGESIC-P', qty: 2, freq: 'BD', perDay: 2, days: 1 },
+            { name: 'T. AMOXYCLAV 625MG', qty: 2, freq: 'BD', perDay: 2, days: 1 },
+            { name: 'T. BECOSULES', qty: 2, freq: 'OD', perDay: 1, days: 2 },
+            { name: 'T. OMEE-D', qty: 2, freq: 'OD', perDay: 1, days: 2 }
+          ]
+        },
+        {
+          id: '14122026A4', date: '2026-12-14', name: 'NALINI', mobile: '9840116548', payment: 'CASH',
+          gross: 81, discountAmount: 0, discountDisplay: '\u20B90', net: 81,
+          items: [
+            { name: 'T. CHESTON COLD', qty: 1, freq: 'BD', perDay: 2, days: 1 },
+            { name: 'T. MONTEWOK LC', qty: 1, freq: 'OD', perDay: 1, days: 1 },
+            { name: 'T. AZITHRAL 500MG', qty: 1, freq: 'OD', perDay: 1, days: 1 },
+            { name: 'COFSILS', qty: 2, freq: 'SOS', perDay: 2, days: 1 },
+            { name: 'T. DOLO 650', qty: 6, freq: 'TDS', perDay: 3, days: 2 }
+          ]
+        },
+        {
+          id: '14122026A5', date: '2026-12-14', name: 'RAMESH', mobile: '7845999217', payment: 'G-PAY',
+          gross: 539, discountAmount: 0, discountDisplay: '\u20B90', net: 539,
+          items: [
+            { name: 'MINIMALIST SERUM', qty: 1, freq: 'OD', perDay: 1, days: 30 },
+            { name: 'T. DART', qty: 1, freq: 'SOS', perDay: 1, days: 1 },
+            { name: 'T. CHYMOTAS', qty: 1, freq: 'BD', perDay: 2, days: 1 }
+          ]
+        }
+      ];
+
+      var records = [];
+      var categoryFilter = 'ALL';
+      var ocrExtractedBatch = [];
+      var enteredPin = '';
+
+      function updatePinDots() {
+        var dots = document.querySelectorAll('#pin-dots .pin-dot');
+        dots.forEach(function (dot, i) {
+          dot.classList.toggle('filled', i < enteredPin.length);
+        });
+      }
+
+      function verifyPin() {
+        if (enteredPin === STAFF_PIN) {
+          try { sessionStorage.setItem(PIN_SESSION_KEY, '1'); } catch (err) {}
+          document.getElementById('pin-gate-overlay').classList.add('hidden');
+          document.getElementById('pin-error-msg').textContent = '';
+          enteredPin = '';
+          updatePinDots();
+        } else {
+          document.getElementById('pin-error-msg').textContent = 'Incorrect PIN. Please try again.';
+          enteredPin = '';
+          updatePinDots();
+        }
+      }
+
+      function initPinGate() {
+        var unlocked = false;
+        try { unlocked = sessionStorage.getItem(PIN_SESSION_KEY) === '1'; } catch (err) {}
+        if (unlocked) {
+          document.getElementById('pin-gate-overlay').classList.add('hidden');
+        }
+      }
+
+      function normalizeRecord(r) {
+        var gross = Number(r.gross);
+        var net = Number(r.net);
+        if (isNaN(gross) && !isNaN(net)) gross = net;
+        if (isNaN(net) && !isNaN(gross)) net = gross;
+        gross = Math.max(0, gross || 0);
+        net = Math.max(0, net || 0);
+        var discAmt = typeof r.discountAmount === 'number' ? r.discountAmount : Math.max(0, gross - net);
+        return {
+          id: r.id || 'UNKNOWN',
+          date: r.date || REFERENCE_TODAY,
+          name: (r.name || 'PATIENT').toUpperCase(),
+          mobile: String(r.mobile || '').replace(/\D/g, ''),
+          payment: r.payment || 'CASH',
+          gross: gross,
+          discountAmount: discAmt,
+          discountDisplay: r.discountDisplay || ('\u20B9' + discAmt),
+          net: net,
+          items: Array.isArray(r.items) ? r.items : []
+        };
+      }
+
+      function loadRecords() {
+        var mergedMap = {};
+        LEGACY_KEYS.concat([PRIMARY_STORAGE_KEY]).forEach(function (key) {
+          try {
+            var raw = localStorage.getItem(key);
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                parsed.forEach(function (item) {
+                  var norm = normalizeRecord(item);
+                  mergedMap[norm.id] = norm;
+                });
+              }
+            }
+          } catch (err) {}
+        });
+
+        var keys = Object.keys(mergedMap);
+        if (keys.length > 0) {
+          records = keys.map(function (k) { return mergedMap[k]; });
+          records.sort(function (a, b) {
+            if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+            return a.id < b.id ? 1 : -1;
+          });
+          persistRecords();
+          return;
+        }
+
+        records = SEED_RECORDS.map(normalizeRecord);
+        persistRecords();
+      }
+
+      function persistRecords() {
+        try {
+          localStorage.setItem(PRIMARY_STORAGE_KEY, JSON.stringify(records));
+        } catch (err) {}
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return '';
+        var parts = iso.split('-');
+        return parts[2] + '/' + parts[1] + '/' + parts[0];
+      }
+
+      function fmtCompact(iso) {
+        if (!iso) return '15122026';
+        var parts = iso.split('-');
+        return parts[2] + parts[1] + parts[0];
+      }
+
+      function addDays(iso, days) {
+        var dt = new Date(iso + 'T00:00:00');
+        dt.setDate(dt.getDate() + Math.max(1, Number(days) || 1));
+        var y = dt.getFullYear();
+        var m = String(dt.getMonth() + 1).padStart(2, '0');
+        var d = String(dt.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function diffDays(aIso, bIso) {
+        var a = new Date(aIso + 'T00:00:00');
+        var b = new Date(bIso + 'T00:00:00');
+        return Math.round((b - a) / 86400000);
+      }
+
+      function getNextId(iso) {
+        var count = records.filter(function (r) { return r.date === iso; }).length;
+        return fmtCompact(iso) + 'A' + (count + 1);
+      }
+
+      function freqPerDay(freq) {
+        if (freq === 'OD') return 1;
+        if (freq === 'BD') return 2;
+        if (freq === 'TDS') return 3;
+        return 1;
+      }
+
+      function switchView(viewName) {
+        var views = ['menu', 'entry', 'alerts', 'ledger', 'loyalty', 'customers', 'monthly'];
+        views.forEach(function (v) {
+          var el = document.getElementById('view-' + v);
+          if (el) el.classList.toggle('hidden', v !== viewName);
+        });
+        var isMenu = viewName === 'menu';
+        document.getElementById('btn-main-menu').classList.toggle('hidden', isMenu);
+        document.getElementById('workspace-nav-bar').classList.toggle('hidden', isMenu);
+
+        document.querySelectorAll('#workspace-nav-bar .nav-pill').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-view') === viewName);
+        });
+        renderAll();
+      }
+
+      function parseRegisterOcrText(rawText) {
+        var lines = rawText.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        var detectedDate = document.getElementById('entry-date').value || REFERENCE_TODAY;
+
+        for (var i = 0; i < Math.min(5, lines.length); i++) {
+          var dm = lines[i].match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
+          if (dm) {
+            var dd = dm[1].padStart(2, '0');
+            var mm = dm[2].padStart(2, '0');
+            var yy = dm[3].length === 2 ? '20' + dm[3] : dm[3];
+            detectedDate = yy + '-' + mm + '-' + dd;
+            break;
+          }
+        }
+
+        var blocks = [];
+        var currentItems = [];
+        var currentGross = 0;
+
+        lines.forEach(function (line) {
+          var upper = line.toUpperCase();
+          var mobMatch = upper.match(/(?:\+91[\s-]?)?([6-9]\d{9})/);
+          var amtMatch = upper.match(/^(\d{2,4})\b/);
+          if (amtMatch && !mobMatch && Number(amtMatch[1]) >= 20 && Number(amtMatch[1]) <= 9999) {
+            currentGross = Number(amtMatch[1]);
+          }
+
+          if (mobMatch) {
+            var mobile = mobMatch[1];
+            var pay = upper.indexOf('PAY') !== -1 || upper.indexOf('GPAY') !== -1 || upper.indexOf('G-PAY') !== -1 ? 'G-PAY' : 'CASH';
+            var cleaned = upper.replace(mobile, '').replace(/\b(CASH|CA|SH|G\s*PAY|GPAY|G-PAY|PAY)\b/g, ' ').replace(/[^A-Z\s]/g, ' ').trim();
+            var words = cleaned.split(/\s+/).filter(function (w) { return w.length >= 3 && !/^T$/.test(w); });
+            var custName = words.length ? words[words.length - 1] : 'PATIENT';
+
+            blocks.push({
+              date: detectedDate,
+              name: custName,
+              mobile: mobile,
+              payment: pay,
+              gross: currentGross || 0,
+              items: currentItems.length ? currentItems : [{ name: 'T. GENERAL', qty: 1, freq: 'BD', perDay: 2, days: 1 }]
+            });
+            currentItems = [];
+            currentGross = 0;
+          } else {
+            var cleanItem = upper.replace(/^\d+[\.\)]\s*/, '').replace(/^\d{2,4}\s+/, '').trim();
+            if (cleanItem.length >= 3 && !/^\d{1,2}[\/\-]\d{1,2}/.test(cleanItem)) {
+              var qtyMatch = cleanItem.match(/\b(\d{1,2})$/);
+              var qty = qtyMatch ? Math.max(1, Number(qtyMatch[1])) : 1;
+              var itemName = qtyMatch ? cleanItem.replace(/\b\d{1,2}$/, '').trim() : cleanItem;
+              if (itemName.length >= 3) {
+                var freq = itemName.indexOf('AZITHRAL') !== -1 || itemName.indexOf('PANTOSEC') !== -1 || itemName.indexOf('OMEE') !== -1 || itemName.indexOf('BECOSULES') !== -1 || itemName.indexOf('MONTEWOK') !== -1 ? 'OD' : (itemName.indexOf('DOLO') !== -1 ? 'TDS' : 'BD');
+                currentItems.push({
+                  name: itemName,
+                  qty: qty,
+                  freq: freq,
+                  perDay: freqPerDay(freq),
+                  days: Math.max(1, Math.ceil(qty / freqPerDay(freq)))
+                });
+              }
+            }
+          }
+        });
+
+        if (!blocks.length) {
+          var fallbackMob = (rawText.match(/[6-9]\d{9}/) || [''])[0];
+          blocks.push({
+            date: detectedDate,
+            name: 'WALK-IN PATIENT',
+            mobile: fallbackMob,
+            payment: rawText.toUpperCase().indexOf('PAY') !== -1 ? 'G-PAY' : 'CASH',
+            gross: currentGross || 0,
+            items: currentItems.length ? currentItems : [{ name: 'T. DOLO 650', qty: 2, freq: 'BD', perDay: 2, days: 1 }]
+          });
+        }
+        return blocks;
+      }
+
+      function renderOcrParsedCards() {
+        var box = document.getElementById('ocr-parsed-cards');
+        document.getElementById('ocr-summary-label').textContent = 'Extracted ' + ocrExtractedBatch.length + ' Customer Entry(s):';
+        box.innerHTML = ocrExtractedBatch.map(function (b, idx) {
+          return '<div class="parsed-customer-card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+              '<span style="font-size:11px;font-weight:800;color:#0F766E;">Entry #' + (idx + 1) + ' &bull; ' + b.payment + '</span>' +
+              '<span class="font-mono-code" style="font-weight:800;color:#0B9B2E;">\u20B9' + b.gross + '</span>' +
+            '</div>' +
+            '<div style="font-size:14px;font-weight:800;">' + b.name + '</div>' +
+            '<div class="font-mono-code" style="font-size:12px;color:#475569;margin-bottom:6px;">' + (b.mobile || 'No mobile detected') + '</div>' +
+            '<div style="font-size:11px;color:#334155;margin-bottom:10px;">' + b.items.map(function (it) { return it.name + ' (x' + it.qty + ', ' + it.freq + ')'; }).join(', ') + '</div>' +
+            '<button type="button" class="btn btn-teal" data-load-ocr-idx="' + idx + '" style="width:100%;padding:6px 10px;font-size:11px;">Load into Entry Form</button>' +
+          '</div>';
+        }).join('');
+      }
+
+      function loadOcrEntryIntoForm(idx) {
+        var b = ocrExtractedBatch[idx];
+        if (!b) return;
+        document.getElementById('entry-date').value = b.date || REFERENCE_TODAY;
+        document.getElementById('generated-customer-id').textContent = getNextId(b.date || REFERENCE_TODAY);
+        document.getElementById('entry-mobile').value = b.mobile || '';
+        document.getElementById('entry-name').value = b.name || '';
+        document.getElementById('entry-payment').value = b.payment || 'CASH';
+        document.getElementById('entry-gross').value = b.gross || 0;
+
+        var container = document.getElementById('medicine-rows-container');
+        container.innerHTML = '';
+        b.items.forEach(function (it) {
+          addMedicineRow({ name: it.name, qty: it.qty, freq: it.freq });
+        });
+        recalcNet();
+        showToast('Loaded ' + b.name + ' into form.');
+      }
+
+      function parseSpreadsheetRows(rows2d) {
+        if (!Array.isArray(rows2d) || rows2d.length === 0) return [];
+        var defaultDate = document.getElementById('entry-date').value || REFERENCE_TODAY;
+
+        var headerIdx = -1;
+        var colMap = { date: -1, name: -1, mobile: -1, tablet: -1, qty: -1, freq: -1, payment: -1, amount: -1, discount: -1 };
+        for (var r = 0; r < Math.min(5, rows2d.length); r++) {
+          var rowLower = rows2d[r].map(function (c) { return String(c || '').trim().toLowerCase(); });
+          var matches = 0;
+          rowLower.forEach(function (cell, idx) {
+            if (!cell) return;
+            if (cell.indexOf('date') !== -1) { colMap.date = idx; matches++; }
+            else if (cell.indexOf('mobile') !== -1 || cell.indexOf('phone') !== -1 || cell.indexOf('contact') !== -1 || cell.indexOf('no') === 0) { colMap.mobile = idx; matches++; }
+            else if (cell.indexOf('customer') !== -1 || cell.indexOf('patient') !== -1 || cell === 'name') { colMap.name = idx; matches++; }
+            else if (cell.indexOf('tablet') !== -1 || cell.indexOf('med') !== -1 || cell.indexOf('drug') !== -1 || cell.indexOf('item') !== -1 || cell.indexOf('product') !== -1) { colMap.tablet = idx; matches++; }
+            else if (cell.indexOf('qty') !== -1 || cell.indexOf('count') !== -1 || cell.indexOf('quantity') !== -1 || cell.indexOf('tabs') !== -1) { colMap.qty = idx; matches++; }
+            else if (cell.indexOf('freq') !== -1 || cell.indexOf('dosage') !== -1 || cell.indexOf('od') !== -1 || cell.indexOf('bd') !== -1) { colMap.freq = idx; matches++; }
+            else if (cell.indexOf('pay') !== -1 || cell.indexOf('mode') !== -1) { colMap.payment = idx; matches++; }
+            else if (cell.indexOf('disc') !== -1) { colMap.discount = idx; matches++; }
+            else if (cell.indexOf('amount') !== -1 || cell.indexOf('total') !== -1 || cell.indexOf('net') !== -1 || cell.indexOf('gross') !== -1 || cell.indexOf('price') !== -1 || cell.indexOf('rs') !== -1) { colMap.amount = idx; matches++; }
+          });
+          if (matches >= 2) {
+            headerIdx = r;
+            break;
+          }
+        }
+
+        function normalizeExcelDate(val) {
+          if (!val) return defaultDate;
+          if (typeof val === 'number' && val > 20000 && val < 80000) {
+            var utcDays = Math.floor(val - 25569);
+            var dt = new Date(utcDays * 86400 * 1000);
+            var y = dt.getUTCFullYear();
+            var m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+            var d = String(dt.getUTCDate()).padStart(2, '0');
+            return y + '-' + m + '-' + d;
+          }
+          var str = String(val).trim();
+          var isoM = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+          if (isoM) return isoM[1] + '-' + isoM[2].padStart(2, '0') + '-' + isoM[3].padStart(2, '0');
+          var dmyM = str.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
+          if (dmyM) {
+            var yy = dmyM[3].length === 2 ? '20' + dmyM[3] : dmyM[3];
+            return yy + '-' + dmyM[2].padStart(2, '0') + '-' + dmyM[1].padStart(2, '0');
+          }
+          return defaultDate;
+        }
+
+        var grouped = {};
+        var orderedKeys = [];
+        var startRow = headerIdx >= 0 ? headerIdx + 1 : 0;
+
+        for (var i = startRow; i < rows2d.length; i++) {
+          var row = rows2d[i];
+          if (!row || row.every(function (c) { return String(c || '').trim() === ''; })) continue;
+
+          var rowStrs = row.map(function (c) { return String(c || '').trim(); });
+          var joinedUpper = rowStrs.join(' ').toUpperCase();
+          if (joinedUpper.indexOf('TOTAL') === 0 && rowStrs.filter(Boolean).length <= 2) continue;
+
+          var mobile = '';
+          if (colMap.mobile >= 0 && rowStrs[colMap.mobile]) {
+            mobile = rowStrs[colMap.mobile].replace(/\D/g, '').slice(-10);
+          } else {
+            var mMatch = joinedUpper.match(/(?:\+91[\s-]?)?([6-9]\d{9})/);
+            if (mMatch) mobile = mMatch[1];
+          }
+
+          var custName = '';
+          if (colMap.name >= 0 && rowStrs[colMap.name]) {
+            custName = rowStrs[colMap.name].toUpperCase();
+          } else {
+            for (var cIdx = 0; cIdx < rowStrs.length; cIdx++) {
+              var cellUp = rowStrs[cIdx].toUpperCase();
+              if (/^[A-Z][A-Z\s\.]{2,24}$/.test(cellUp) && !/^(CASH|G-?PAY|GPAY|CARD|OD|BD|TDS|SOS|T\..*)$/.test(cellUp)) {
+                custName = cellUp;
+                break;
+              }
+            }
+          }
+
+          var rawTablet = colMap.tablet >= 0 ? rowStrs[colMap.tablet].toUpperCase() : '';
+          if (!rawTablet) {
+            for (var tIdx = 0; tIdx < rowStrs.length; tIdx++) {
+              var upVal = rowStrs[tIdx].toUpperCase();
+              if (upVal && upVal !== custName && !/^\d+$/.test(upVal) && !/^[6-9]\d{9}$/.test(upVal.replace(/\D/g, '')) && !/^(CASH|G-?PAY|GPAY|CARD|OD|BD|TDS|SOS)$/.test(upVal) && !/^\d{1,2}[\/\-]\d{1,2}/.test(upVal)) {
+                rawTablet = upVal;
+                break;
+              }
+            }
+          }
+
+          var qtyVal = 1;
+          if (colMap.qty >= 0 && rowStrs[colMap.qty]) {
+            qtyVal = Math.max(1, parseInt(rowStrs[colMap.qty], 10) || 1);
+          } else {
+            for (var qIdx = 0; qIdx < rowStrs.length; qIdx++) {
+              var numOnly = Number(rowStrs[qIdx]);
+              if (!isNaN(numOnly) && numOnly >= 1 && numOnly <= 60 && String(rowStrs[qIdx]).length <= 2) {
+                qtyVal = numOnly;
+                break;
+              }
+            }
+          }
+
+          var freqVal = 'BD';
+          if (colMap.freq >= 0 && rowStrs[colMap.freq]) {
+            var fUp = rowStrs[colMap.freq].toUpperCase();
+            if (fUp.indexOf('OD') !== -1 || fUp === '1') freqVal = 'OD';
+            else if (fUp.indexOf('TDS') !== -1 || fUp === '3') freqVal = 'TDS';
+            else if (fUp.indexOf('SOS') !== -1) freqVal = 'SOS';
+            else freqVal = 'BD';
+          } else if (rawTablet) {
+            if (rawTablet.indexOf('AZITHRAL') !== -1 || rawTablet.indexOf('PANTOSEC') !== -1 || rawTablet.indexOf('OMEE') !== -1 || rawTablet.indexOf('BECOSULES') !== -1 || rawTablet.indexOf('MONTEWOK') !== -1) freqVal = 'OD';
+            else if (rawTablet.indexOf('DOLO') !== -1) freqVal = 'TDS';
+          }
+
+          var payVal = 'CASH';
+          if (colMap.payment >= 0 && rowStrs[colMap.payment]) {
+            var pUp = rowStrs[colMap.payment].toUpperCase();
+            if (pUp.indexOf('PAY') !== -1 || pUp.indexOf('UPI') !== -1) payVal = 'G-PAY';
+            else if (pUp.indexOf('CARD') !== -1) payVal = 'CARD';
+            else if (pUp.indexOf('CREDIT') !== -1) payVal = 'CREDIT';
+          } else if (joinedUpper.indexOf('G-PAY') !== -1 || joinedUpper.indexOf('GPAY') !== -1 || joinedUpper.indexOf('G PAY') !== -1) {
+            payVal = 'G-PAY';
+          }
+
+          var amtVal = 0;
+          if (colMap.amount >= 0 && rowStrs[colMap.amount]) {
+            amtVal = Math.max(0, parseFloat(rowStrs[colMap.amount].replace(/[^0-9\.]/g, '')) || 0);
+          } else {
+            for (var aIdx = rowStrs.length - 1; aIdx >= 0; aIdx--) {
+              var cleanNum = rowStrs[aIdx].replace(/[^0-9\.]/g, '');
+              var nVal = Number(cleanNum);
+              if (cleanNum && !isNaN(nVal) && nVal >= 10 && nVal < 100000 && cleanNum.length <= 5) {
+                amtVal = Math.round(nVal);
+                break;
+              }
+            }
+          }
+
+          var rowDate = colMap.date >= 0 ? normalizeExcelDate(row[colMap.date]) : defaultDate;
+          if (!custName && !mobile && !rawTablet) continue;
+
+          var groupKey = rowDate + '|' + (mobile || custName || ('ROW_' + i));
+          if (!grouped[groupKey]) {
+            grouped[groupKey] = {
+              date: rowDate,
+              name: custName || 'PATIENT',
+              mobile: mobile,
+              payment: payVal,
+              gross: amtVal,
+              items: []
+            };
+            orderedKeys.push(groupKey);
+          } else if (amtVal > 0 && grouped[groupKey].gross === 0) {
+            grouped[groupKey].gross = amtVal;
+          }
+
+          if (rawTablet) {
+            rawTablet.split(/[,;]+/).forEach(function (part) {
+              var cleanMed = part.trim();
+              if (!cleanMed) return;
+              var inlineQty = cleanMed.match(/\(?x?(\d{1,2})\)?$/i);
+              var qUse = inlineQty ? Math.max(1, Number(inlineQty[1])) : qtyVal;
+              var nameUse = inlineQty ? cleanMed.replace(/\(?x?\d{1,2}\)?$/i, '').trim() : cleanMed;
+              grouped[groupKey].items.push({
+                name: nameUse,
+                qty: qUse,
+                freq: freqVal,
+                perDay: freqPerDay(freqVal),
+                days: Math.max(1, Math.ceil(qUse / freqPerDay(freqVal)))
+              });
+            });
+          }
+        }
+
+        return orderedKeys.map(function (k) {
+          var entry = grouped[k];
+          if (!entry.items.length) {
+            entry.items.push({ name: 'T. GENERAL', qty: 1, freq: 'BD', perDay: 2, days: 1 });
+          }
+          return entry;
+        });
+      }
+
+      function handleOcrImageFile(file) {
+        if (!file) return;
+        var statusEl = document.getElementById('ocr-status-text');
+        var workspace = document.getElementById('ocr-workspace');
+        var previewImg = document.getElementById('ocr-preview-img');
+        var fileBadge = document.getElementById('ocr-file-badge');
+        var previewLabel = document.getElementById('ocr-preview-label');
+
+        var fileName = file.name || 'uploaded_file';
+        var lowerName = fileName.toLowerCase();
+        var isSpreadsheet = /\.(xlsx|xls|csv)$/.test(lowerName);
+        var isTextOrJson = /\.(txt|json)$/.test(lowerName);
+
+        if (isSpreadsheet) {
+          previewImg.classList.add('hidden');
+          fileBadge.classList.remove('hidden');
+          previewLabel.textContent = 'Uploaded Excel / CSV Sheet';
+          document.getElementById('ocr-file-badge-name').textContent = fileName;
+          statusEl.textContent = 'Reading Excel / CSV spreadsheet...';
+
+          var xlReader = new FileReader();
+          xlReader.onload = function (ev) {
+            workspace.classList.remove('hidden');
+            try {
+              var rows2d = [];
+              if (window.XLSX) {
+                var wb = window.XLSX.read(ev.target.result, { type: 'array' });
+                var firstSheet = wb.SheetNames[0];
+                var ws = wb.Sheets[firstSheet];
+                rows2d = window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+              } else {
+                var fallbackTxt = new TextDecoder('utf-8').decode(ev.target.result);
+                rows2d = fallbackTxt.split(/\r?\n/).map(function (l) { return l.split(','); });
+              }
+
+              var rawPreview = rows2d.map(function (r) { return r.join(' | '); }).join('\n');
+              document.getElementById('ocr-raw-text').value = rawPreview;
+              ocrExtractedBatch = parseSpreadsheetRows(rows2d);
+              if (!ocrExtractedBatch.length) {
+                ocrExtractedBatch = parseRegisterOcrText(rawPreview);
+              }
+              document.getElementById('ocr-file-badge-meta').textContent =
+                'Read ' + rows2d.length + ' row(s) and extracted ' + ocrExtractedBatch.length + ' customer bill(s).';
+              renderOcrParsedCards();
+              if (ocrExtractedBatch.length > 0) loadOcrEntryIntoForm(0);
+              statusEl.textContent = 'Excel loaded! Extracted ' + ocrExtractedBatch.length + ' record(s). Verify before saving.';
+            } catch (err) {
+              statusEl.textContent = 'Could not read Excel file. Check format or paste rows below.';
+            }
+          };
+          xlReader.readAsArrayBuffer(file);
+          return;
+        }
+
+        if (isTextOrJson) {
+          previewImg.classList.add('hidden');
+          fileBadge.classList.remove('hidden');
+          previewLabel.textContent = 'Uploaded File';
+          document.getElementById('ocr-file-badge-name').textContent = fileName;
+
+          var txtReader = new FileReader();
+          txtReader.onload = function (ev) {
+            var content = String(ev.target.result || '');
+            workspace.classList.remove('hidden');
+            document.getElementById('ocr-raw-text').value = content;
+            if (lowerName.endsWith('.json')) {
+              try {
+                var parsedJson = JSON.parse(content);
+                if (Array.isArray(parsedJson)) {
+                  ocrExtractedBatch = parsedJson.map(normalizeRecord);
+                }
+              } catch (e) {
+                ocrExtractedBatch = parseRegisterOcrText(content);
+              }
+            } else {
+              ocrExtractedBatch = parseRegisterOcrText(content);
+            }
+            document.getElementById('ocr-file-badge-meta').textContent = 'Extracted ' + ocrExtractedBatch.length + ' customer bill(s).';
+            renderOcrParsedCards();
+            if (ocrExtractedBatch.length > 0) loadOcrEntryIntoForm(0);
+            statusEl.textContent = 'File loaded! Extracted ' + ocrExtractedBatch.length + ' record(s).';
+          };
+          txtReader.readAsText(file);
+          return;
+        }
+
+        fileBadge.classList.add('hidden');
+        previewImg.classList.remove('hidden');
+        previewLabel.textContent = 'Uploaded Paper Preview';
+
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          previewImg.src = ev.target.result;
+          workspace.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+
+        statusEl.textContent = 'Scanning paper with local browser OCR...';
+        if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+          window.Tesseract.recognize(file, 'eng').then(function (result) {
+            var text = (result && result.data && result.data.text) ? result.data.text : '';
+            document.getElementById('ocr-raw-text').value = text;
+            ocrExtractedBatch = parseRegisterOcrText(text);
+            renderOcrParsedCards();
+            if (ocrExtractedBatch.length > 0) loadOcrEntryIntoForm(0);
+            statusEl.textContent = 'Scan complete! Extracted ' + ocrExtractedBatch.length + ' record(s).';
+          }).catch(function () {
+            statusEl.textContent = 'Offline mode — type/paste lines below and click Re-Parse.';
+          });
+        } else {
+          statusEl.textContent = 'Image loaded! Type/paste lines below and click Re-Parse.';
+        }
+      }
+
+      function getUniquePatientLatestRecords() {
+        var seen = {};
+        var list = [];
+        records.forEach(function (r) {
+          var key = r.mobile || r.name;
+          if (!seen[key]) {
+            seen[key] = true;
+            list.push(r);
+          }
+        });
+        return list;
+      }
+
+      function buildMedicineCatalog() {
+        var catalog = {};
+        records.forEach(function (r) {
+          r.items.forEach(function (it) {
+            if (!catalog[it.name]) catalog[it.name] = { name: it.name, freq: it.freq, qty: it.qty };
+          });
+        });
+        return catalog;
+      }
+
+      function refreshAutofillLists() {
+        var patients = getUniquePatientLatestRecords();
+        var chipsBox = document.getElementById('quick-patient-chips');
+        if (chipsBox) {
+          chipsBox.innerHTML = patients.map(function (p) {
+            return '<button type="button" class="patient-chip" data-autofill-id="' + p.id + '">' + p.name + ' &bull; ' + p.mobile + '</button>';
+          }).join('');
+        }
+        var mobList = document.getElementById('saved-mobiles-list');
+        if (mobList) {
+          mobList.innerHTML = patients.map(function (p) { return '<option value="' + p.mobile + '">' + p.name + '</option>'; }).join('');
+        }
+        var nameList = document.getElementById('saved-names-list');
+        if (nameList) {
+          nameList.innerHTML = patients.map(function (p) { return '<option value="' + p.name + '">' + p.mobile + '</option>'; }).join('');
+        }
+        var medList = document.getElementById('saved-medicines-list');
+        if (medList) {
+          var cat = buildMedicineCatalog();
+          medList.innerHTML = Object.keys(cat).map(function (k) { return '<option value="' + k + '">' + cat[k].freq + '</option>'; }).join('');
+        }
+      }
+
+      function addMedicineRow(prefill) {
+        prefill = prefill || {};
+        var container = document.getElementById('medicine-rows-container');
+        var row = document.createElement('div');
+        row.className = 'med-row';
+        row.innerHTML =
+          '<div><label class="field-label">Tablet / Item Name</label><input type="text" list="saved-medicines-list" class="med-name input-control" style="text-transform:uppercase;" placeholder="e.g. T. DOLO 650" value="' + (prefill.name || '') + '" required /></div>' +
+          '<div><label class="field-label">Qty</label><input type="number" min="1" value="' + (prefill.qty || 1) + '" class="med-qty input-control font-mono-code" required /></div>' +
+          '<div><label class="field-label">Dosage</label><select class="med-freq input-control">' +
+            '<option value="OD"' + (prefill.freq === 'OD' ? ' selected' : '') + '>OD (1/day)</option>' +
+            '<option value="BD"' + (!prefill.freq || prefill.freq === 'BD' ? ' selected' : '') + '>BD (2/day)</option>' +
+            '<option value="TDS"' + (prefill.freq === 'TDS' ? ' selected' : '') + '>TDS (3/day)</option>' +
+            '<option value="SOS"' + (prefill.freq === 'SOS' ? ' selected' : '') + '>SOS</option>' +
+          '</select></div>' +
+          '<div><label class="field-label">Days</label><input type="number" min="1" value="1" class="med-days input-control font-mono-code" /></div>' +
+          '<div><button type="button" class="btn btn-secondary med-remove" style="color:#DC2626;border-color:#FECACA;background:#FEF2F2;">&times;</button></div>';
+
+        function recalcDays() {
+          var qty = Math.max(1, Number(row.querySelector('.med-qty').value) || 1);
+          var freq = row.querySelector('.med-freq').value;
+          row.querySelector('.med-days').value = Math.max(1, Math.ceil(qty / freqPerDay(freq)));
+        }
+
+        row.querySelector('.med-name').addEventListener('change', function () {
+          var val = this.value.trim().toUpperCase();
+          var cat = buildMedicineCatalog();
+          if (cat[val]) {
+            row.querySelector('.med-freq').value = cat[val].freq;
+            row.querySelector('.med-qty').value = cat[val].qty;
+            recalcDays();
+          }
+        });
+
+        row.querySelector('.med-qty').addEventListener('input', recalcDays);
+        row.querySelector('.med-freq').addEventListener('change', recalcDays);
+        row.querySelector('.med-remove').addEventListener('click', function () {
+          if (container.children.length > 1) row.remove();
+        });
+
+        container.appendChild(row);
+        recalcDays();
+      }
+
+      function recalcNet() {
+        var gross = Math.max(0, Number(document.getElementById('entry-gross').value) || 0);
+        var disc = Math.max(0, Number(document.getElementById('entry-discount').value) || 0);
+        var type = document.getElementById('entry-discount-type').value;
+        var net = type === 'pct' ? Math.max(0, Math.round(gross - (gross * disc / 100))) : Math.max(0, gross - disc);
+        document.getElementById('entry-net-display').textContent = '\u20B9' + net;
+      }
+
+      function resetForm() {
+        document.getElementById('entry-form').reset();
+        document.getElementById('entry-date').value = REFERENCE_TODAY;
+        document.getElementById('medicine-rows-container').innerHTML = '';
+        addMedicineRow({ freq: 'BD' });
+        recalcNet();
+        document.getElementById('generated-customer-id').textContent = getNextId(REFERENCE_TODAY);
+      }
+
+      function saveEntry(e) {
+        e.preventDefault();
+        var date = document.getElementById('entry-date').value || REFERENCE_TODAY;
+        var id = getNextId(date);
+        var name = document.getElementById('entry-name').value.trim().toUpperCase();
+        var mobile = document.getElementById('entry-mobile').value.replace(/\D/g, '');
+        var payment = document.getElementById('entry-payment').value;
+        var gross = Math.max(0, Number(document.getElementById('entry-gross').value) || 0);
+        var disc = Math.max(0, Number(document.getElementById('entry-discount').value) || 0);
+        var type = document.getElementById('entry-discount-type').value;
+        var net = type === 'pct' ? Math.max(0, Math.round(gross - (gross * disc / 100))) : Math.max(0, gross - disc);
+        var discountAmount = Math.max(0, gross - net);
+        var discountDisplay = disc > 0 ? (type === 'pct' ? disc + '% (\u20B9' + discountAmount + ')' : '\u20B9' + discountAmount) : '\u20B90';
+
+        var items = [];
+        document.querySelectorAll('#medicine-rows-container .med-row').forEach(function (row) {
+          var itemName = row.querySelector('.med-name').value.trim().toUpperCase();
+          var qty = Math.max(1, Number(row.querySelector('.med-qty').value) || 1);
+          var freq = row.querySelector('.med-freq').value;
+          var days = Math.max(1, Number(row.querySelector('.med-days').value) || 1);
+          if (itemName) {
+            items.push({ name: itemName, qty: qty, freq: freq, perDay: freqPerDay(freq), days: days });
+          }
+        });
+
+        records.unshift({
+          id: id, date: date, name: name, mobile: mobile, payment: payment,
+          gross: gross, discountAmount: discountAmount, discountDisplay: discountDisplay, net: net, items: items
+        });
+        persistRecords();
+        resetForm();
+        renderAll();
+        showToast('Saved ' + id + ' (' + name + ') locally in browser.');
+        switchView('ledger');
+      }
+
+      function getAlerts() {
+        var list = [];
+        records.forEach(function (r) {
+          r.items.forEach(function (it) {
+            var endIso = addDays(r.date, it.days);
+            var rem = diffDays(REFERENCE_TODAY, endIso);
+            if (rem <= 1) {
+              list.push({
+                customerId: r.id, name: r.name, mobile: r.mobile, billDate: r.date,
+                itemName: it.name, qty: it.qty, freq: it.freq, endDate: endIso, remaining: rem
+              });
+            }
+          });
+        });
+        return list;
+      }
+
+      function classifySubset(subsetRecords) {
+        var map = {};
+        subsetRecords.forEach(function (r) {
+          var key = r.mobile || r.name;
+          if (!map[key]) {
+            map[key] = { name: r.name, mobile: r.mobile, visits: 0, totalSpent: 0, totalDiscount: 0, lastDate: r.date, items: [], longSupply: false };
+          }
+          map[key].visits += 1;
+          map[key].totalSpent += Number(r.net) || 0;
+          map[key].totalDiscount += Number(r.discountAmount) || 0;
+          if (r.date > map[key].lastDate) map[key].lastDate = r.date;
+          r.items.forEach(function (it) {
+            map[key].items.push(it.name + ' (' + it.freq + ')');
+            if (it.days >= 15 || it.qty >= 10) map[key].longSupply = true;
+          });
+        });
+
+        return Object.keys(map).map(function (k) {
+          var c = map[k];
+          var cat = 'One-Time Customer';
+          if (c.longSupply || c.visits >= 3) cat = 'Monthly Order';
+          else if (c.visits === 2) cat = 'Regular Customer';
+          c.category = cat;
+          return c;
+        });
+      }
+
+      function renderAll() {
+        refreshAutofillLists();
+        var alerts = getAlerts();
+        var allTimeSales = records.reduce(function (s, r) { return s + (Number(r.net) || 0); }, 0);
+        var entryDateVal = (document.getElementById('entry-date') && document.getElementById('entry-date').value) || REFERENCE_TODAY;
+
+        document.getElementById('generated-customer-id').textContent = getNextId(entryDateVal);
+        document.getElementById('menu-next-id-pill').textContent = 'Next: ' + getNextId(REFERENCE_TODAY);
+        document.getElementById('menu-alert-count').textContent = alerts.length + ' Due';
+        document.getElementById('menu-card-alert-badge').textContent = alerts.length + ' Urgent';
+        document.getElementById('nav-alert-badge').textContent = alerts.length;
+        document.getElementById('alerts-header-count').textContent = alerts.length;
+        document.getElementById('menu-total-sales').textContent = '\u20B9' + allTimeSales;
+        document.getElementById('menu-ledger-count').textContent = records.length + ' Bills';
+
+        // Alerts render
+        var alertsBox = document.getElementById('alerts-list-container');
+        if (!alerts.length) {
+          alertsBox.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#64748B;">No tablets due for refill today.</div>';
+        } else {
+          alertsBox.innerHTML = alerts.map(function (a) {
+            var tag = a.remaining < 0 ? 'OVERDUE BY ' + Math.abs(a.remaining) + ' DAY(S)' : (a.remaining === 0 ? 'FINISHING TODAY' : 'FINISHING TOMORROW');
+            var msg = encodeURIComponent('Hello ' + a.name + ', from Med ASIA Pharmacy (Mogappair). Your ' + a.itemName + ' (' + a.freq + ') from bill ' + a.customerId + ' is finishing. Do you want a refill?');
+            return '<div class="alert-card-item">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                '<span style="background:#F31D11;color:#FFF;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;">' + tag + '</span>' +
+                '<span class="font-mono-code" style="font-size:12px;font-weight:800;">' + a.customerId + '</span>' +
+              '</div>' +
+              '<div style="font-size:16px;font-weight:800;">' + a.name + ' &bull; <span class="font-mono-code" style="font-size:13px;">' + a.mobile + '</span></div>' +
+              '<div style="font-size:13px;font-weight:800;color:#B91C1C;margin-top:4px;">' + a.itemName + ' (' + a.qty + ' tabs &bull; ' + a.freq + ')</div>' +
+              '<div style="font-size:12px;color:#475569;margin-top:4px;">Ends: <strong>' + fmtDate(a.endDate) + '</strong></div>' +
+              '<div style="margin-top:12px;padding-top:10px;border-top:1px solid #FECACA;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-teal" data-refill-bill="' + a.customerId + '" style="padding:7px 12px;font-size:12px;">Autofill Refill Entry</button>' +
+                '<a href="https://wa.me/91' + a.mobile + '?text=' + msg + '" target="_blank" rel="noopener" class="btn btn-primary" style="padding:7px 12px;font-size:12px;">WhatsApp Refill &rarr;</a>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+
+        // Daily Ledger render + Daily Totals (Amount, Customers Today, Discounts Today)
+        var dateSel = document.getElementById('ledger-date-filter');
+        var curDate = dateSel.value;
+        var dates = Array.from(new Set(records.map(function (r) { return r.date; }))).sort().reverse();
+        dateSel.innerHTML = '<option value="ALL">All Dates (' + records.length + ')</option>' +
+          dates.map(function (d) { return '<option value="' + d + '"' + (curDate === d ? ' selected' : '') + '>' + fmtDate(d) + '</option>'; }).join('');
+
+        var q = (document.getElementById('ledger-search').value || '').trim().toUpperCase();
+        var selDate = dateSel.value;
+        var filtered = records.filter(function (r) {
+          if (selDate !== 'ALL' && r.date !== selDate) return false;
+          if (!q) return true;
+          return (r.id + ' ' + r.name + ' ' + r.mobile + ' ' + r.items.map(function (i) { return i.name; }).join(' ')).toUpperCase().indexOf(q) !== -1;
+        });
+
+        var filteredSales = filtered.reduce(function (s, r) { return s + (Number(r.net) || 0); }, 0);
+        var filteredDisc = filtered.reduce(function (s, r) { return s + (Number(r.discountAmount) || 0); }, 0);
+        var activeDayForTodayKpi = selDate !== 'ALL' ? selDate : (dates[0] || REFERENCE_TODAY);
+        var todayRecords = records.filter(function (r) { return r.date === activeDayForTodayKpi; });
+        var todayCustomersCount = todayRecords.length;
+        var todayDiscountsTotal = todayRecords.reduce(function (s, r) { return s + (Number(r.discountAmount) || 0); }, 0);
+
+        document.getElementById('ledger-kpi-sales-label').textContent = selDate === 'ALL' ? 'Total Amount (All Dates)' : ('Total Amount (' + fmtDate(selDate) + ')');
+        document.getElementById('ledger-kpi-sales').textContent = '\u20B9' + filteredSales;
+        document.getElementById('ledger-kpi-cust-label').textContent = 'Total Customers (' + fmtDate(activeDayForTodayKpi) + ')';
+        document.getElementById('ledger-kpi-cust').textContent = todayCustomersCount + ' Customer(s)';
+        document.getElementById('ledger-kpi-disc-label').textContent = 'Total Discounts (' + fmtDate(activeDayForTodayKpi) + ')';
+        document.getElementById('ledger-kpi-disc').textContent = '\u20B9' + todayDiscountsTotal;
+        document.getElementById('ledger-kpi-alltime').textContent = '\u20B9' + allTimeSales + ' (Disc \u20B9' + filteredDisc + ')';
+
+        var ledgerBox = document.getElementById('ledger-cards-container');
+        if (!filtered.length) {
+          ledgerBox.innerHTML = '<div class="card" style="text-align:center;color:#64748B;">No matching customer records.</div>';
+        } else {
+          ledgerBox.innerHTML = filtered.map(function (r) {
+            return '<div class="ledger-item">' +
+              '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #F1F5F9;">' +
+                '<div style="display:flex;align-items:center;gap:10px;">' +
+                  '<span class="font-mono-code" style="background:#0F172A;color:#FFF;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:800;">' + r.id + '</span>' +
+                  '<div><div style="font-size:15px;font-weight:800;">' + r.name + '</div><div class="font-mono-code" style="font-size:12px;color:#64748B;">' + r.mobile + ' &bull; ' + fmtDate(r.date) + '</div></div>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<button type="button" class="btn btn-secondary" data-refill-bill="' + r.id + '" style="padding:5px 10px;font-size:11px;color:#0F766E;border-color:#99F6E4;background:#F0FDFA;">Repeat / Autofill</button>' +
+                  '<span style="background:#F1F5F9;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;">' + r.payment + '</span>' +
+                  ((r.discountAmount > 0) ? '<span style="background:#FFFBEB;color:#92400E;border:1px solid #FDE68A;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;">Disc: ' + r.discountDisplay + '</span>' : '') +
+                  '<span class="font-mono-code" style="font-size:17px;font-weight:800;color:#0B9B2E;">\u20B9' + r.net + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="med-chip-grid">' + r.items.map(function (it) {
+                var endIso = addDays(r.date, it.days);
+                var due = diffDays(REFERENCE_TODAY, endIso) <= 1;
+                return '<div class="med-chip' + (due ? ' due' : '') + '">' +
+                  '<div><div style="font-weight:800;">' + it.name + '</div><div style="font-size:11px;opacity:0.85;">Qty: ' + it.qty + ' &bull; ' + it.freq + ' &bull; Ends ' + fmtDate(endIso) + '</div></div>' +
+                  (due ? '<span style="background:#F31D11;color:#FFF;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:800;">DUE</span>' : '') +
+                '</div>';
+              }).join('') + '</div>' +
+            '</div>';
+          }).join('');
+        }
+
+        // Customer Categories render
+        var custs = classifySubset(records).filter(function (c) {
+          return categoryFilter === 'ALL' || c.category === categoryFilter;
+        });
+        document.getElementById('customers-grid-container').innerHTML = custs.map(function (c) {
+          var badgeBg = c.category === 'Monthly Order' ? '#E0E7FF;color:#3730A3' : (c.category === 'Regular Customer' ? '#DCFCE7;color:#166534' : '#F1F5F9;color:#334155');
+          return '<div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">' +
+            '<div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                '<span style="background:' + badgeBg.split(';')[0] + ';color:' + badgeBg.split(';')[1] + ';padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;">' + c.category + '</span>' +
+                '<span class="font-mono-code" style="font-size:12px;color:#64748B;">' + c.visits + ' Visit(s)</span>' +
+              '</div>' +
+              '<div style="font-size:17px;font-weight:800;">' + c.name + '</div>' +
+              '<div class="font-mono-code" style="font-size:12px;color:#475569;margin-top:2px;">' + c.mobile + ' &bull; Last: ' + fmtDate(c.lastDate) + '</div>' +
+              '<div style="font-size:12px;color:#475569;margin-top:8px;"><strong>History:</strong> ' + c.items.join(', ') + '</div>' +
+            '</div>' +
+            '<div style="padding-top:10px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">' +
+              '<span class="font-mono-code" style="color:#0B9B2E;font-size:14px;">\u20B9' + c.totalSpent + '</span>' +
+              '<button type="button" class="btn btn-teal" data-autofill-mobile="' + c.mobile + '" style="padding:6px 12px;font-size:11px;">Autofill Entry &rarr;</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        renderMonthlyExportView();
+        renderLoyaltyBonusView();
+      }
+
+      function computeCustomerLoyaltyProfiles() {
+        var byKey = {};
+        records.forEach(function (r) {
+          var key = (r.mobile && r.mobile.length >= 6) ? r.mobile : r.name;
+          if (!byKey[key]) {
+            byKey[key] = {
+              key: key,
+              name: r.name,
+              mobile: r.mobile,
+              ids: [],
+              visits: 0,
+              totalNet: 0,
+              lastDate: r.date
+            };
+          }
+          byKey[key].visits += 1;
+          byKey[key].totalNet += Number(r.net) || 0;
+          if (byKey[key].ids.indexOf(r.id) === -1) byKey[key].ids.push(r.id);
+          if (r.date > byKey[key].lastDate) byKey[key].lastDate = r.date;
+        });
+
+        return Object.keys(byKey).map(function (k) {
+          var p = byKey[k];
+          var starTier = 'NONE';
+          var starLabel = 'No Star (1st Visit)';
+          var starSymbol = '&#9734;';
+          var starClass = 'loyalty-star-none';
+          var recommendedDiscountPct = 0;
+          var cardClass = '';
+
+          if (p.visits > 2) {
+            starTier = 'GOLD';
+            starLabel = 'Gold Star (>2 Visits)';
+            starSymbol = '&#9733;';
+            starClass = 'loyalty-star-gold';
+            recommendedDiscountPct = 10;
+            cardClass = ' tier-gold';
+          } else if (p.visits === 2) {
+            starTier = 'SILVER';
+            starLabel = 'Silver Star (2nd Visit)';
+            starSymbol = '&#9733;';
+            starClass = 'loyalty-star-silver';
+            recommendedDiscountPct = 5;
+            cardClass = ' tier-silver';
+          }
+
+          return {
+            key: p.key,
+            name: p.name,
+            mobile: p.mobile,
+            ids: p.ids,
+            visits: p.visits,
+            totalNet: p.totalNet,
+            lastDate: p.lastDate,
+            starTier: starTier,
+            starLabel: starLabel,
+            starSymbol: starSymbol,
+            starClass: starClass,
+            recommendedDiscountPct: recommendedDiscountPct,
+            cardClass: cardClass
+          };
+        });
+      }
+
+      function renderLoyaltyBonusView() {
+        var container = document.getElementById('loyalty-results-container');
+        if (!container) return;
+        var modeEl = document.getElementById('loyalty-search-type');
+        var inputEl = document.getElementById('loyalty-search-input');
+        var mode = modeEl ? modeEl.value : 'ALL';
+        var query = (inputEl ? inputEl.value : '').trim().toUpperCase();
+
+        var profiles = computeCustomerLoyaltyProfiles().filter(function (p) {
+          if (!query) return true;
+          var matchName = p.name.toUpperCase().indexOf(query) !== -1;
+          var matchPhone = (p.mobile || '').indexOf(query.replace(/\D/g, '') || query) !== -1;
+          var matchId = p.ids.some(function (idStr) { return idStr.toUpperCase().indexOf(query) !== -1; });
+          if (mode === 'NAME') return matchName;
+          if (mode === 'PHONE') return matchPhone;
+          if (mode === 'ID') return matchId;
+          return matchName || matchPhone || matchId;
+        });
+
+        if (!profiles.length) {
+          container.innerHTML = '<div class="card" style="text-align:center;color:#64748B;">No customer found matching your search.</div>';
+          return;
+        }
+
+        container.innerHTML = profiles.map(function (p) {
+          var recAmt = Math.round((p.totalNet * p.recommendedDiscountPct) / 100);
+          var discText = p.recommendedDiscountPct > 0
+            ? (p.recommendedDiscountPct + '% Recommended Discount (Est. \u20B9' + recAmt + ' on \u20B9' + p.totalNet + ')')
+            : '0% Discount (1st Time Customer)';
+
+          return '<div class="loyalty-result-card' + p.cardClass + '">' +
+            '<div style="min-width:220px;flex:1;">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<span style="font-size:17px;font-weight:800;">' + p.name + '</span>' +
+                '<span class="font-mono-code" style="font-size:12px;color:#475569;">' + (p.mobile || 'No Phone') + '</span>' +
+                '<span class="font-mono-code" style="font-size:11px;background:#E2E8F0;padding:2px 8px;border-radius:999px;font-weight:700;">IDs: ' + p.ids.join(', ') + '</span>' +
+              '</div>' +
+              '<div style="font-size:12px;color:#475569;margin-top:6px;">Visits: <strong>' + p.visits + '</strong> &bull; Total Spend: <strong>\u20B9' + p.totalNet + '</strong> &bull; Last Visit: <strong>' + fmtDate(p.lastDate) + '</strong></div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">' +
+              '<div style="text-align:right;">' +
+                '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">' +
+                  '<span class="' + p.starClass + '">' + p.starSymbol + '</span>' +
+                  '<span style="font-size:13px;font-weight:800;">' + p.starLabel + '</span>' +
+                '</div>' +
+                '<div style="font-size:12px;font-weight:800;color:' + (p.recommendedDiscountPct === 10 ? '#B45309' : (p.recommendedDiscountPct === 5 ? '#334155' : '#64748B')) + ';margin-top:3px;">' + discText + '</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-teal" data-loyalty-apply-mobile="' + p.mobile + '" data-loyalty-disc="' + p.recommendedDiscountPct + '" style="padding:8px 12px;font-size:12px;">Use in Entry</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function getMonthlyAnalytics() {
+        var fromIso = document.getElementById('export-from-date').value || '2026-12-01';
+        var toIso = document.getElementById('export-to-date').value || '2026-12-31';
+        var rangeRecords = records.filter(function (r) {
+          return r.date >= fromIso && r.date <= toIso;
+        });
+
+        var totalSales = rangeRecords.reduce(function (s, r) { return s + (Number(r.net) || 0); }, 0);
+        var totalDiscounts = rangeRecords.reduce(function (s, r) { return s + (Number(r.discountAmount) || 0); }, 0);
+
+        var medCounts = {};
+        var totalTabletsCount = 0;
+        rangeRecords.forEach(function (r) {
+          r.items.forEach(function (it) {
+            var qty = Number(it.qty) || 1;
+            totalTabletsCount += qty;
+            if (!medCounts[it.name]) {
+              medCounts[it.name] = { name: it.name, qty: 0, orders: 0, freq: it.freq };
+            }
+            medCounts[it.name].qty += qty;
+            medCounts[it.name].orders += 1;
+          });
+        });
+
+        var topTablets = Object.keys(medCounts).map(function (k) { return medCounts[k]; }).sort(function (a, b) {
+          return b.qty - a.qty;
+        });
+
+        var allSegmented = classifySubset(rangeRecords);
+        var monthlyCustomers = allSegmented.filter(function (c) { return c.category === 'Monthly Order'; });
+        var regularCustomers = allSegmented.filter(function (c) { return c.category === 'Regular Customer'; });
+        var oneTimeCustomers = allSegmented.filter(function (c) { return c.category === 'One-Time Customer'; });
+
+        return {
+          fromIso: fromIso,
+          toIso: toIso,
+          rangeRecords: rangeRecords,
+          totalSales: totalSales,
+          totalDiscounts: totalDiscounts,
+          totalTabletsCount: totalTabletsCount,
+          topTablets: topTablets,
+          monthlyCustomers: monthlyCustomers,
+          regularCustomers: regularCustomers,
+          oneTimeCustomers: oneTimeCustomers
+        };
+      }
+
+      function renderMonthlyExportView() {
+        var data = getMonthlyAnalytics();
+        document.getElementById('m-kpi-sales').textContent = '\u20B9' + data.totalSales;
+        document.getElementById('m-kpi-disc').textContent = '\u20B9' + data.totalDiscounts;
+        document.getElementById('m-kpi-bills').textContent = data.rangeRecords.length + ' Bills / ' + data.totalTabletsCount + ' Tabs';
+        document.getElementById('m-kpi-segments').textContent = data.monthlyCustomers.length + ' Monthly / ' + data.regularCustomers.length + ' Regular / ' + data.oneTimeCustomers.length + ' One-Time';
+
+        var topBox = document.getElementById('monthly-top-tablets-box');
+        if (!data.topTablets.length) {
+          topBox.innerHTML = '<div style="font-size:13px;color:#64748B;padding:12px 0;">No tablets sold in the selected date range.</div>';
+        } else {
+          topBox.innerHTML = '<table class="report-table">' +
+            '<thead><tr><th>#</th><th>Tablet / Item Name</th><th>Total Qty Bought</th><th>Bill Count</th></tr></thead>' +
+            '<tbody>' + data.topTablets.map(function (t, i) {
+              return '<tr><td class="font-mono-code">' + (i + 1) + '</td><td><strong>' + t.name + '</strong></td><td class="font-mono-code" style="font-weight:800;color:#0B9B2E;">' + t.qty + '</td><td class="font-mono-code">' + t.orders + '</td></tr>';
+            }).join('') + '</tbody></table>';
+        }
+
+        var custBox = document.getElementById('monthly-customers-report-box');
+        var combined = data.monthlyCustomers.concat(data.regularCustomers).concat(data.oneTimeCustomers);
+        if (!combined.length) {
+          custBox.innerHTML = '<div style="font-size:13px;color:#64748B;padding:12px 0;">No customers in this date range yet.</div>';
+        } else {
+          custBox.innerHTML = '<table class="report-table">' +
+            '<thead><tr><th>Category</th><th>Patient &amp; Mobile</th><th>Visits</th><th>Total Spent</th></tr></thead>' +
+            '<tbody>' + combined.map(function (c) {
+              return '<tr><td><strong>' + c.category + '</strong></td><td>' + c.name + '<br/><span class="font-mono-code" style="font-size:11px;color:#64748B;">' + c.mobile + '</span></td><td class="font-mono-code">' + c.visits + '</td><td class="font-mono-code" style="font-weight:800;color:#0B9B2E;">\u20B9' + c.totalSpent + '</td></tr>';
+            }).join('') + '</tbody></table>';
+        }
+      }
+
+      function buildMonthlyReportPdfHtml() {
+        var d = getMonthlyAnalytics();
+        return '<div style="color:#0F172A;background:#FFFFFF;font-family:sans-serif;">' +
+          '<div style="height:5px;background:linear-gradient(90deg,#0B9B2E 50%,#F31D11 50%);margin-bottom:12px;"></div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0B9B2E;padding-bottom:8px;margin-bottom:12px;">' +
+            '<div>' +
+              '<div style="font-size:18px;font-weight:800;"><span style="color:#0B9B2E;">Med</span> <span style="color:#F31D11;">ASIA</span> Pharmacy &mdash; Monthly Export Report</div>' +
+              '<div style="font-size:10px;color:#475569;">1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 &bull; Ph: 090428 69392</div>' +
+            '</div>' +
+            '<div style="text-align:right;font-size:11px;">' +
+              '<div><strong>Period:</strong> ' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + '</div>' +
+              '<div style="color:#0B9B2E;font-weight:800;">Overall Sales: &#8377;' + d.totalSales + ' | Discounts: &#8377;' + d.totalDiscounts + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<h4 style="margin:10px 0 6px;font-size:12px;text-transform:uppercase;color:#0F766E;">1. Most Tablets Bought &amp; Counts (Total Tabs: ' + d.totalTabletsCount + ')</h4>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:14px;">' +
+            '<thead><tr style="background:#F1F5F9;text-align:left;"><th style="padding:5px;border:1px solid #CBD5E1;">#</th><th style="padding:5px;border:1px solid #CBD5E1;">Tablet / Item</th><th style="padding:5px;border:1px solid #CBD5E1;">Total Qty Bought</th><th style="padding:5px;border:1px solid #CBD5E1;">Bills</th></tr></thead>' +
+            '<tbody>' + (d.topTablets.length ? d.topTablets.map(function (t, idx) {
+              return '<tr><td style="padding:5px;border:1px solid #CBD5E1;">' + (idx + 1) + '</td><td style="padding:5px;border:1px solid #CBD5E1;"><strong>' + t.name + '</strong></td><td style="padding:5px;border:1px solid #CBD5E1;">' + t.qty + '</td><td style="padding:5px;border:1px solid #CBD5E1;">' + t.orders + '</td></tr>';
+            }).join('') : '<tr><td colspan="4" style="padding:5px;border:1px solid #CBD5E1;">No items in range.</td></tr>') + '</tbody>' +
+          '</table>' +
+          '<h4 style="margin:10px 0 6px;font-size:12px;text-transform:uppercase;color:#3730A3;">2. Monthly Order Customers (' + d.monthlyCustomers.length + ') &amp; Regular Customers (' + d.regularCustomers.length + ')</h4>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:10px;">' +
+            '<thead><tr style="background:#F1F5F9;text-align:left;"><th style="padding:5px;border:1px solid #CBD5E1;">Category</th><th style="padding:5px;border:1px solid #CBD5E1;">Customer &amp; Mobile</th><th style="padding:5px;border:1px solid #CBD5E1;">Visits</th><th style="padding:5px;border:1px solid #CBD5E1;text-align:right;">Total Spent</th></tr></thead>' +
+            '<tbody>' + (d.monthlyCustomers.concat(d.regularCustomers).length ? d.monthlyCustomers.concat(d.regularCustomers).map(function (c) {
+              return '<tr><td style="padding:5px;border:1px solid #CBD5E1;"><strong>' + c.category + '</strong></td><td style="padding:5px;border:1px solid #CBD5E1;">' + c.name + ' (' + c.mobile + ')</td><td style="padding:5px;border:1px solid #CBD5E1;">' + c.visits + '</td><td style="padding:5px;border:1px solid #CBD5E1;text-align:right;">&#8377;' + c.totalSpent + '</td></tr>';
+            }).join('') : '<tr><td colspan="4" style="padding:5px;border:1px solid #CBD5E1;">None in range.</td></tr>') + '</tbody>' +
+          '</table>' +
+        '</div>';
+      }
+
+      function buildPdfSheetHtml() {
+        var alerts = getAlerts();
+        var total = records.reduce(function (s, r) { return s + (Number(r.net) || 0); }, 0);
+        var totalDisc = records.reduce(function (s, r) { return s + (Number(r.discountAmount) || 0); }, 0);
+        return '<div style="color:#0F172A;background:#FFFFFF;font-family:sans-serif;">' +
+          '<div style="height:5px;background:linear-gradient(90deg,#0B9B2E 50%,#F31D11 50%);margin-bottom:12px;"></div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0B9B2E;padding-bottom:8px;margin-bottom:12px;">' +
+            '<div>' +
+              '<div style="font-size:18px;font-weight:800;"><span style="color:#0B9B2E;">Med</span> <span style="color:#F31D11;">ASIA</span> Pharmacy &mdash; Daily Entry Extract</div>' +
+              '<div style="font-size:10px;color:#475569;">1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 &bull; Ph: 090428 69392</div>' +
+            '</div>' +
+            '<div style="text-align:right;font-size:11px;">' +
+              '<div><strong>Date:</strong> ' + fmtDate(REFERENCE_TODAY) + ' | <strong>Customers:</strong> ' + records.length + '</div>' +
+              '<div style="color:#0B9B2E;font-weight:800;">Total: &#8377;' + total + ' | Discounts: &#8377;' + totalDisc + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="margin-bottom:12px;">' +
+            '<div style="font-size:11px;font-weight:800;color:#F31D11;text-transform:uppercase;margin-bottom:4px;">Red Refill Alerts (' + alerts.length + ')</div>' +
+            (alerts.length ? alerts.map(function (a) {
+              return '<div style="padding:4px 8px;border-left:3px solid #F31D11;background:#FEF2F2;margin-bottom:4px;font-size:10px;"><strong>' + a.customerId + ' ' + a.name + '</strong> (' + a.mobile + ') - ' + a.itemName + ' (' + a.freq + ') ends ' + fmtDate(a.endDate) + '</div>';
+            }).join('') : '<div style="font-size:10px;color:#64748B;">No refills due today.</div>') +
+          '</div>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:10px;">' +
+            '<thead><tr style="background:#F1F5F9;text-align:left;"><th style="padding:5px;border:1px solid #CBD5E1;">ID</th><th style="padding:5px;border:1px solid #CBD5E1;">Name &amp; Mobile</th><th style="padding:5px;border:1px solid #CBD5E1;">Tablets &amp; Dosage</th><th style="padding:5px;border:1px solid #CBD5E1;text-align:right;">Paid</th></tr></thead>' +
+            '<tbody>' + records.map(function (r) {
+              return '<tr>' +
+                '<td style="padding:5px;border:1px solid #CBD5E1;font-family:monospace;font-weight:700;">' + r.id + '</td>' +
+                '<td style="padding:5px;border:1px solid #CBD5E1;"><strong>' + r.name + '</strong><br/>' + r.mobile + '</td>' +
+                '<td style="padding:5px;border:1px solid #CBD5E1;">' + r.items.map(function (i) { return i.name + ' (' + i.qty + ', ' + i.freq + ')'; }).join(', ') + '</td>' +
+                '<td style="padding:5px;border:1px solid #CBD5E1;text-align:right;font-weight:700;">&#8377;' + r.net + '<br/><span style="font-weight:400;color:#64748B;">' + r.payment + (r.discountAmount > 0 ? ' | Disc \u20B9' + r.discountAmount : '') + '</span></td>' +
+              '</tr>';
+            }).join('') + '</tbody>' +
+          '</table>' +
+        '</div>';
+      }
+
+      // Build a real, non-blank PDF file (valid %PDF-1.4 binary) directly in browser memory so every case & item is embedded
+      function createRealPdfBlob(titleText, subtitleText, summaryLine, alertsList, ledgerRecords) {
+        function pdfEscape(str) {
+          return String(str || '')
+            .replace(/[\u20B9]/g, 'Rs.')
+            .replace(/[\u2014\u2013]/g, '-')
+            .replace(/[\u2022]/g, '*')
+            .replace(/[\u00B7]/g, '-')
+            .replace(/[^\x20-\x7E]/g, ' ')
+            .replace(/\\/g, '\\')
+            .replace(/\(/g, '\\(')
+            .replace(/\)/g, '\\)');
+        }
+
+        function wrapLine(text, maxChars) {
+          var words = String(text || '').split(/\s+/);
+          var lines = [];
+          var cur = '';
+          for (var i = 0; i < words.length; i++) {
+            var w = words[i];
+            if (!cur) {
+              cur = w;
+            } else if ((cur + ' ' + w).length <= maxChars) {
+              cur += ' ' + w;
+            } else {
+              lines.push(cur);
+              cur = w;
+            }
+          }
+          if (cur) lines.push(cur);
+          return lines.length ? lines : [''];
+        }
+
+        var contentLines = [];
+        var y = 790;
+
+        function addHeading(txt, r, g, b) {
+          if (y < 70) { contentLines.push('ET'); y = 790; }
+          contentLines.push('BT /F2 12 Tf ' + r + ' ' + g + ' ' + b + ' rg 40 ' + y + ' Td (' + pdfEscape(txt) + ') Tj ET');
+          y -= 18;
+        }
+
+        function addBody(txt, bold, indent, r, g, b) {
+          var font = bold ? '/F2' : '/F1';
+          var size = bold ? 10 : 9.5;
+          var x = 40 + (indent || 0);
+          var maxC = Math.floor((515 - (indent || 0)) / 5.2);
+          var wrapped = wrapLine(txt, maxC);
+          for (var i = 0; i < wrapped.length; i++) {
+            if (y < 55) {
+              y = 790;
+            }
+            contentLines.push('BT ' + font + ' ' + size + ' Tf ' + (r || 0.06) + ' ' + (g || 0.09) + ' ' + (b || 0.16) + ' rg ' + x + ' ' + y + ' Td (' + pdfEscape(wrapped[i]) + ') Tj ET');
+            y -= 13;
+          }
+        }
+
+        addHeading(titleText, 0.04, 0.61, 0.18);
+        addBody(subtitleText, false, 0, 0.3, 0.36, 0.45);
+        addBody(summaryLine, true, 0, 0.04, 0.61, 0.18);
+        y -= 8;
+
+        addHeading('RED REFILL ALERTS (' + alertsList.length + ')', 0.95, 0.11, 0.07);
+        if (!alertsList.length) {
+          addBody('No refills due today.', false, 8, 0.3, 0.36, 0.45);
+        } else {
+          for (var a = 0; a < alertsList.length; a++) {
+            var al = alertsList[a];
+            addBody('[' + al.customerId + '] ' + al.name + ' (' + al.mobile + ') - ' + al.itemName + ' (' + al.qty + ' tabs, ' + al.freq + ') | Ends ' + fmtDate(al.endDate), true, 8, 0.72, 0.11, 0.11);
+          }
+        }
+        y -= 8;
+
+        addHeading('DAILY CUSTOMER LEDGER (' + ledgerRecords.length + ' CASES)', 0.06, 0.09, 0.16);
+        for (var i = 0; i < ledgerRecords.length; i++) {
+          var rec = ledgerRecords[i];
+          var medSummary = (rec.items || []).map(function (it) {
+            return it.name + ' (x' + it.qty + ', ' + it.freq + ')';
+          }).join(', ');
+          addBody((i + 1) + '. ID: ' + rec.id + ' | Date: ' + fmtDate(rec.date) + ' | ' + rec.name + ' (' + rec.mobile + ') | ' + rec.payment + ' | Paid: Rs.' + rec.net + (rec.discountAmount > 0 ? ' | Disc: Rs.' + rec.discountAmount : ''), true, 6, 0.06, 0.09, 0.16);
+          addBody('Tablets/Items: ' + (medSummary || 'None'), false, 18, 0.25, 0.3, 0.38);
+          y -= 4;
+        }
+
+        var streamBody = contentLines.join('\n');
+        var objects = [];
+        objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+        objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n');
+        objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
+        objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
+        objects.push('6 0 obj\n<< /Length ' + streamBody.length + ' >>\nstream\n' + streamBody + '\nendstream\nendobj\n');
+
+        var pdfParts = ['%PDF-1.4\n'];
+        var offsets = [0];
+        var currentOffset = ('%PDF-1.4\n').length;
+        for (var o = 0; o < objects.length; o++) {
+          offsets.push(currentOffset);
+          pdfParts.push(objects[o]);
+          currentOffset += objects[o].length;
+        }
+
+        var xrefStart = currentOffset;
+        var xrefLines = ['xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n'];
+        for (var k = 1; k < offsets.length; k++) {
+          var offStr = String(offsets[k]);
+          while (offStr.length < 10) offStr = '0' + offStr;
+          xrefLines.push(offStr + ' 00000 n \n');
+        }
+        var trailer = 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF';
+        return new Blob(pdfParts.concat(xrefLines).concat([trailer]), { type: 'application/pdf' });
+      }
+
+      function createMonthlyPdfBlob(d) {
+        function pdfEscape(str) {
+          return String(str || '')
+            .replace(/[\u20B9]/g, 'Rs.')
+            .replace(/[\u2014\u2013]/g, '-')
+            .replace(/[\u2022]/g, '*')
+            .replace(/[\u00B7]/g, '-')
+            .replace(/[^\x20-\x7E]/g, ' ')
+            .replace(/\\/g, '\\')
+            .replace(/\(/g, '\\(')
+            .replace(/\)/g, '\\)');
+        }
+
+        function wrapLine(text, maxChars) {
+          var words = String(text || '').split(/\s+/);
+          var lines = [];
+          var cur = '';
+          for (var i = 0; i < words.length; i++) {
+            var w = words[i];
+            if (!cur) {
+              cur = w;
+            } else if ((cur + ' ' + w).length <= maxChars) {
+              cur += ' ' + w;
+            } else {
+              lines.push(cur);
+              cur = w;
+            }
+          }
+          if (cur) lines.push(cur);
+          return lines.length ? lines : [''];
+        }
+
+        var contentLines = [];
+        var y = 790;
+
+        function addHeading(txt, r, g, b) {
+          if (y < 70) { y = 790; }
+          contentLines.push('BT /F2 12 Tf ' + r + ' ' + g + ' ' + b + ' rg 40 ' + y + ' Td (' + pdfEscape(txt) + ') Tj ET');
+          y -= 18;
+        }
+
+        function addBody(txt, bold, indent, r, g, b) {
+          var font = bold ? '/F2' : '/F1';
+          var size = bold ? 10 : 9.5;
+          var x = 40 + (indent || 0);
+          var maxC = Math.floor((515 - (indent || 0)) / 5.2);
+          var wrapped = wrapLine(txt, maxC);
+          for (var i = 0; i < wrapped.length; i++) {
+            if (y < 55) { y = 790; }
+            contentLines.push('BT ' + font + ' ' + size + ' Tf ' + (r || 0.06) + ' ' + (g || 0.09) + ' ' + (b || 0.16) + ' rg ' + x + ' ' + y + ' Td (' + pdfEscape(wrapped[i]) + ') Tj ET');
+            y -= 13;
+          }
+        }
+
+        addHeading('MED ASIA PHARMACY - LAST MONTH EXPORT REPORT', 0.04, 0.61, 0.18);
+        addBody('1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 | Ph: 090428 69392', false, 0, 0.3, 0.36, 0.45);
+        addBody('Period: ' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + ' | Overall Pharmacy Sales: Rs.' + d.totalSales + ' | Discounts: Rs.' + d.totalDiscounts + ' | Bills: ' + d.rangeRecords.length + ' | Total Tabs: ' + d.totalTabletsCount, true, 0, 0.04, 0.61, 0.18);
+        y -= 8;
+
+        addHeading('1. MOST TABLETS BOUGHT & COUNTS (' + d.topTablets.length + ' ITEMS)', 0.06, 0.45, 0.43);
+        if (!d.topTablets.length) {
+          addBody('No tablets sold in selected dates.', false, 8, 0.3, 0.36, 0.45);
+        } else {
+          for (var t = 0; t < d.topTablets.length; t++) {
+            var item = d.topTablets[t];
+            addBody((t + 1) + '. ' + item.name + ' - Total Qty Bought: ' + item.qty + ' | Bills: ' + item.orders, true, 6, 0.06, 0.09, 0.16);
+          }
+        }
+        y -= 8;
+
+        addHeading('2. MONTHLY ORDER CUSTOMERS (' + d.monthlyCustomers.length + ')', 0.22, 0.19, 0.64);
+        if (!d.monthlyCustomers.length) {
+          addBody('No Monthly Order customers in selected dates.', false, 8, 0.3, 0.36, 0.45);
+        } else {
+          for (var m = 0; m < d.monthlyCustomers.length; m++) {
+            var mc = d.monthlyCustomers[m];
+            addBody('- ' + mc.name + ' (' + mc.mobile + ') | Visits: ' + mc.visits + ' | Total Spent: Rs.' + mc.totalSpent, true, 6, 0.06, 0.09, 0.16);
+          }
+        }
+        y -= 8;
+
+        addHeading('3. REGULAR CUSTOMERS (' + d.regularCustomers.length + ')', 0.04, 0.5, 0.2);
+        if (!d.regularCustomers.length) {
+          addBody('No Regular customers in selected dates.', false, 8, 0.3, 0.36, 0.45);
+        } else {
+          for (var r = 0; r < d.regularCustomers.length; r++) {
+            var rc = d.regularCustomers[r];
+            addBody('- ' + rc.name + ' (' + rc.mobile + ') | Visits: ' + rc.visits + ' | Total Spent: Rs.' + rc.totalSpent, true, 6, 0.06, 0.09, 0.16);
+          }
+        }
+        y -= 8;
+
+        addHeading('4. ONE-TIME CUSTOMERS (' + d.oneTimeCustomers.length + ')', 0.28, 0.33, 0.41);
+        if (!d.oneTimeCustomers.length) {
+          addBody('No One-Time customers in selected dates.', false, 8, 0.3, 0.36, 0.45);
+        } else {
+          for (var oIdx = 0; oIdx < d.oneTimeCustomers.length; oIdx++) {
+            var oc = d.oneTimeCustomers[oIdx];
+            addBody('- ' + oc.name + ' (' + oc.mobile + ') | Visits: ' + oc.visits + ' | Total Spent: Rs.' + oc.totalSpent, true, 6, 0.06, 0.09, 0.16);
+          }
+        }
+
+        var streamBody = contentLines.join('\n');
+        var objects = [];
+        objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+        objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n');
+        objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
+        objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
+        objects.push('6 0 obj\n<< /Length ' + streamBody.length + ' >>\nstream\n' + streamBody + '\nendstream\nendobj\n');
+
+        var pdfParts = ['%PDF-1.4\n'];
+        var offsets = [0];
+        var currentOffset = ('%PDF-1.4\n').length;
+        for (var o = 0; o < objects.length; o++) {
+          offsets.push(currentOffset);
+          pdfParts.push(objects[o]);
+          currentOffset += objects[o].length;
+        }
+
+        var xrefStart = currentOffset;
+        var xrefLines = ['xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n'];
+        for (var k = 1; k < offsets.length; k++) {
+          var offStr = String(offsets[k]);
+          while (offStr.length < 10) offStr = '0' + offStr;
+          xrefLines.push(offStr + ' 00000 n \n');
+        }
+        var trailer = 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF';
+        return new Blob(pdfParts.concat(xrefLines).concat([trailer]), { type: 'application/pdf' });
+      }
+
+      function generateAndDownloadPdf(htmlContent, filename, onDone, customBlob) {
+        var total = records.reduce(function (s, r) { return s + (Number(r.net) || 0); }, 0);
+        var totalDisc = records.reduce(function (s, r) { return s + (Number(r.discountAmount) || 0); }, 0);
+        var alerts = getAlerts();
+        var blob = customBlob || createRealPdfBlob(
+          'MED ASIA PHARMACY - DAILY ENTRY EXTRACT',
+          '1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 | Ph: 090428 69392',
+          'Date: ' + fmtDate(REFERENCE_TODAY) + ' | Customers: ' + records.length + ' | Total: Rs.' + total + ' | Discounts: Rs.' + totalDisc,
+          alerts,
+          records
+        );
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        showToast('Downloaded PDF with all ' + records.length + ' cases: ' + filename);
+        if (onDone) onDone(blob, url);
+      }
+
+      function openHub() {
+        persistRecords();
+        var savedMail = 'medasiapc@gmail.com';
+        try { savedMail = localStorage.getItem(EMAIL_KEY) || 'medasiapc@gmail.com'; } catch (err) {}
+        document.getElementById('recipient-email-input').value = savedMail;
+        document.getElementById('printable-report-sheet').innerHTML = buildPdfSheetHtml();
+        document.getElementById('save-mail-modal').classList.remove('hidden');
+        showToast('Saved locally in browser.');
+      }
+
+      function closeHub() {
+        document.getElementById('save-mail-modal').classList.add('hidden');
+      }
+
+      function copyStr(str) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str);
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = str;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (err) {}
+          document.body.removeChild(ta);
+        }
+      }
+
+      function showToast(msg) {
+        document.getElementById('toast-message').textContent = msg;
+        document.getElementById('toast-banner').classList.remove('hidden');
+      }
+
+      document.addEventListener('click', function (e) {
+        var digitBtn = e.target.closest('[data-pin-digit]');
+        if (digitBtn) {
+          if (enteredPin.length < 4) {
+            enteredPin += digitBtn.getAttribute('data-pin-digit');
+            updatePinDots();
+            if (enteredPin.length === 4) {
+              setTimeout(verifyPin, 120);
+            }
+          }
+          return;
+        }
+
+        var viewTarget = e.target.closest('[data-action]');
+        if (viewTarget) {
+          var act = viewTarget.getAttribute('data-action');
+          if (act === 'view') {
+            switchView(viewTarget.getAttribute('data-view'));
+          } else if (act === 'open-hub') {
+            openHub();
+          } else if (act === 'cat') {
+            categoryFilter = viewTarget.getAttribute('data-cat');
+            document.querySelectorAll('[data-action="cat"]').forEach(function (b) {
+              b.classList.toggle('active', b.getAttribute('data-cat') === categoryFilter);
+            });
+            renderAll();
+          }
+          return;
+        }
+
+        var ocrLoadBtn = e.target.closest('[data-load-ocr-idx]');
+        if (ocrLoadBtn) {
+          loadOcrEntryIntoForm(Number(ocrLoadBtn.getAttribute('data-load-ocr-idx')));
+          return;
+        }
+
+        var chip = e.target.closest('[data-autofill-id]');
+        if (chip) {
+          var rec = records.find(function (r) { return r.id === chip.getAttribute('data-autofill-id'); });
+          if (rec) {
+            ocrExtractedBatch = [rec];
+            loadOcrEntryIntoForm(0);
+          }
+          return;
+        }
+
+        var refillBtn = e.target.closest('[data-refill-bill]');
+        if (refillBtn) {
+          var foundRec = records.find(function (r) { return r.id === refillBtn.getAttribute('data-refill-bill'); });
+          if (foundRec) {
+            switchView('entry');
+            ocrExtractedBatch = [foundRec];
+            loadOcrEntryIntoForm(0);
+          }
+          return;
+        }
+
+        var loyaltyUseBtn = e.target.closest('[data-loyalty-apply-mobile]');
+        if (loyaltyUseBtn) {
+          var lMob = loyaltyUseBtn.getAttribute('data-loyalty-apply-mobile');
+          var lDisc = Number(loyaltyUseBtn.getAttribute('data-loyalty-disc')) || 0;
+          var latestR = records.find(function (r) { return r.mobile === lMob; });
+          switchView('entry');
+          if (latestR) {
+            ocrExtractedBatch = [latestR];
+            loadOcrEntryIntoForm(0);
+          }
+          if (lDisc > 0) {
+            document.getElementById('entry-discount').value = lDisc;
+            document.getElementById('entry-discount-type').value = 'pct';
+            recalcNet();
+          }
+          return;
+        }
+
+        var custBtn = e.target.closest('[data-autofill-mobile]');
+        if (custBtn) {
+          var mob = custBtn.getAttribute('data-autofill-mobile');
+          var latestRec = records.find(function (r) { return r.mobile === mob; });
+          if (latestRec) {
+            switchView('entry');
+            ocrExtractedBatch = [latestRec];
+            loadOcrEntryIntoForm(0);
+          }
+          return;
+        }
+      });
+
+      document.getElementById('btn-pin-clear').addEventListener('click', function () {
+        enteredPin = '';
+        document.getElementById('pin-error-msg').textContent = '';
+        updatePinDots();
+      });
+      document.getElementById('btn-pin-enter').addEventListener('click', verifyPin);
+      document.getElementById('btn-lock-app').addEventListener('click', function () {
+        try { sessionStorage.removeItem(PIN_SESSION_KEY); } catch (err) {}
+        enteredPin = '';
+        updatePinDots();
+        document.getElementById('pin-gate-overlay').classList.remove('hidden');
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (document.getElementById('pin-gate-overlay').classList.contains('hidden')) return;
+        if (/^[0-9]$/.test(e.key) && enteredPin.length < 4) {
+          enteredPin += e.key;
+          updatePinDots();
+          if (enteredPin.length === 4) setTimeout(verifyPin, 120);
+        } else if (e.key === 'Backspace') {
+          enteredPin = enteredPin.slice(0, -1);
+          updatePinDots();
+        } else if (e.key === 'Enter') {
+          verifyPin();
+        }
+      });
+
+      document.getElementById('btn-take-photo').addEventListener('click', function () {
+        document.getElementById('ocr-camera-input').click();
+      });
+      document.getElementById('btn-upload-autofill').addEventListener('click', function () {
+        document.getElementById('ocr-file-input').click();
+      });
+      document.getElementById('ocr-camera-input').addEventListener('change', function () {
+        if (this.files && this.files[0]) handleOcrImageFile(this.files[0]);
+      });
+      document.getElementById('ocr-file-input').addEventListener('change', function () {
+        if (this.files && this.files[0]) handleOcrImageFile(this.files[0]);
+      });
+      document.getElementById('btn-reparse-raw').addEventListener('click', function () {
+        var raw = document.getElementById('ocr-raw-text').value;
+        if (raw.indexOf('|') !== -1) {
+          var pipeRows = raw.split(/\r?\n/).map(function (l) {
+            return l.split('|').map(function (c) { return c.trim(); });
+          });
+          ocrExtractedBatch = parseSpreadsheetRows(pipeRows);
+        } else {
+          ocrExtractedBatch = parseRegisterOcrText(raw);
+        }
+        renderOcrParsedCards();
+        if (ocrExtractedBatch.length > 0) loadOcrEntryIntoForm(0);
+      });
+      document.getElementById('btn-save-all-ocr').addEventListener('click', function () {
+        if (!ocrExtractedBatch.length) return;
+        ocrExtractedBatch.forEach(function (b) {
+          var d = b.date || REFERENCE_TODAY;
+          var newId = getNextId(d);
+          records.unshift({
+            id: newId,
+            date: d,
+            name: (b.name || 'PATIENT').toUpperCase(),
+            mobile: (b.mobile || '').replace(/\D/g, ''),
+            payment: b.payment || 'CASH',
+            gross: Number(b.gross) || 0,
+            discountAmount: 0,
+            discountDisplay: '\u20B90',
+            net: Number(b.gross) || 0,
+            items: b.items || []
+          });
+        });
+        persistRecords();
+        renderAll();
+        showToast('Saved ' + ocrExtractedBatch.length + ' scanned paper entries to Daily Ledger!');
+        switchView('ledger');
+      });
+      document.getElementById('btn-close-ocr').addEventListener('click', function () {
+        document.getElementById('ocr-workspace').classList.add('hidden');
+      });
+
+      document.getElementById('btn-dismiss-toast').addEventListener('click', function () {
+        document.getElementById('toast-banner').classList.add('hidden');
+      });
+      document.getElementById('btn-add-med-row').addEventListener('click', function () {
+        addMedicineRow({ freq: 'BD' });
+      });
+      document.getElementById('btn-clear-form').addEventListener('click', resetForm);
+      document.getElementById('entry-form').addEventListener('submit', saveEntry);
+      document.getElementById('entry-date').addEventListener('change', function () {
+        document.getElementById('generated-customer-id').textContent = getNextId(this.value || REFERENCE_TODAY);
+      });
+      document.getElementById('entry-mobile').addEventListener('input', function () {
+        var clean = this.value.replace(/\D/g, '');
+        if (clean.length >= 10) {
+          var found = records.find(function (r) { return r.mobile === clean; });
+          if (found) {
+            document.getElementById('entry-name').value = found.name;
+            document.getElementById('entry-payment').value = found.payment || 'CASH';
+            showToast('Returning patient found: ' + found.name);
+          }
+        }
+      });
+      document.getElementById('entry-gross').addEventListener('input', recalcNet);
+      document.getElementById('entry-discount').addEventListener('input', recalcNet);
+      document.getElementById('entry-discount-type').addEventListener('change', recalcNet);
+
+      document.getElementById('ledger-search').addEventListener('input', renderAll);
+      document.getElementById('ledger-date-filter').addEventListener('change', renderAll);
+
+      document.getElementById('btn-close-hub').addEventListener('click', closeHub);
+      document.getElementById('btn-done-menu').addEventListener('click', function () {
+        closeHub();
+        switchView('menu');
+      });
+      document.getElementById('recipient-email-input').addEventListener('change', function () {
+        try { localStorage.setItem(EMAIL_KEY, this.value.trim() || 'medasiapc@gmail.com'); } catch (err) {}
+      });
+
+      document.getElementById('btn-copy-email').addEventListener('click', function () {
+        var email = document.getElementById('recipient-email-input').value.trim() || 'medasiapc@gmail.com';
+        copyStr(email);
+        var filename = 'MedASIA_Daily_Entry_Extract_' + fmtCompact(REFERENCE_TODAY) + '.pdf';
+        generateAndDownloadPdf(buildPdfSheetHtml(), filename);
+        showToast('Copied ' + email + ' & downloaded ' + filename);
+      });
+
+      document.getElementById('btn-open-mail').addEventListener('click', function () {
+        var email = document.getElementById('recipient-email-input').value.trim() || 'medasiapc@gmail.com';
+        copyStr(email);
+        var filename = 'MedASIA_Daily_Entry_Extract_' + fmtCompact(REFERENCE_TODAY) + '.pdf';
+        generateAndDownloadPdf(buildPdfSheetHtml(), filename, function () {
+          var subj = encodeURIComponent('Med ASIA Pharmacy - Daily Entry Extract PDF (' + fmtDate(REFERENCE_TODAY) + ')');
+          var body = encodeURIComponent('PDF file "' + filename + '" has been downloaded to your device. Please attach "' + filename + '" to this email.');
+          setTimeout(function () {
+            window.location.href = 'mailto:' + encodeURIComponent(email) + '?subject=' + subj + '&body=' + body;
+          }, 300);
+        });
+      });
+
+      document.getElementById('btn-download-pdf').addEventListener('click', function () {
+        var filename = 'MedASIA_Daily_Entry_Extract_' + fmtCompact(REFERENCE_TODAY) + '.pdf';
+        generateAndDownloadPdf(buildPdfSheetHtml(), filename);
+      });
+
+      document.getElementById('btn-print-sheet').addEventListener('click', function () {
+        var printBox = document.getElementById('print-only-container');
+        printBox.innerHTML = buildPdfSheetHtml();
+        printBox.classList.remove('hidden');
+        window.print();
+        setTimeout(function () { printBox.classList.add('hidden'); }, 500);
+      });
+
+      document.getElementById('btn-run-monthly-filter').addEventListener('click', renderMonthlyExportView);
+      document.getElementById('btn-preset-last-month').addEventListener('click', function () {
+        document.getElementById('export-from-date').value = addDays(REFERENCE_TODAY, -30);
+        document.getElementById('export-to-date').value = REFERENCE_TODAY;
+        renderMonthlyExportView();
+      });
+      var monthlyEmailEl = document.getElementById('monthly-recipient-email');
+      try {
+        var savedPrefMail = localStorage.getItem(EMAIL_KEY);
+        if (savedPrefMail && monthlyEmailEl) monthlyEmailEl.value = savedPrefMail;
+      } catch (err) {}
+
+      if (monthlyEmailEl) {
+        monthlyEmailEl.addEventListener('change', function () {
+          var val = this.value.trim() || 'medasiapc@gmail.com';
+          try { localStorage.setItem(EMAIL_KEY, val); } catch (err) {}
+          var hubMailEl = document.getElementById('recipient-email-input');
+          if (hubMailEl) hubMailEl.value = val;
+        });
+      }
+
+      document.getElementById('btn-mail-monthly-pdf').addEventListener('click', function () {
+        var d = getMonthlyAnalytics();
+        var email = (monthlyEmailEl ? monthlyEmailEl.value.trim() : '') || 'medasiapc@gmail.com';
+        try { localStorage.setItem(EMAIL_KEY, email); } catch (err) {}
+        copyStr(email);
+        var filename = 'MedASIA_Monthly_Export_' + fmtCompact(d.fromIso) + '_to_' + fmtCompact(d.toIso) + '.pdf';
+        var monthlyBlob = createMonthlyPdfBlob(d);
+        generateAndDownloadPdf(buildMonthlyReportPdfHtml(), filename, function () {
+          var subj = encodeURIComponent('Med ASIA Pharmacy - Monthly Export Report PDF (' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + ')');
+          var body = encodeURIComponent('Monthly Export Report PDF "' + filename + '" (' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + ') has been downloaded to your device. Please attach "' + filename + '" to this email.');
+          setTimeout(function () {
+            window.location.href = 'mailto:' + encodeURIComponent(email) + '?subject=' + subj + '&body=' + body;
+          }, 300);
+        }, monthlyBlob);
+      });
+
+      document.getElementById('btn-export-monthly-pdf').addEventListener('click', function () {
+        var d = getMonthlyAnalytics();
+        var filename = 'MedASIA_Monthly_Export_' + fmtCompact(d.fromIso) + '_to_' + fmtCompact(d.toIso) + '.pdf';
+        var monthlyBlob = createMonthlyPdfBlob(d);
+        generateAndDownloadPdf(buildMonthlyReportPdfHtml(), filename, null, monthlyBlob);
+      });
+      document.getElementById('btn-export-monthly-csv').addEventListener('click', function () {
+        var d = getMonthlyAnalytics();
+        var rows = [
+          ['MED ASIA PHARMACY MONTHLY EXPORT', fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso)],
+          ['Overall Pharmacy Sales', d.totalSales],
+          ['Total Discounts Given', d.totalDiscounts],
+          ['Total Bills', d.rangeRecords.length],
+          ['Total Tablets Sold', d.totalTabletsCount],
+          [],
+          ['MOST TABLETS BOUGHT', 'TOTAL QTY', 'BILL COUNT']
+        ];
+        d.topTablets.forEach(function (t) { rows.push([t.name, t.qty, t.orders]); });
+        rows.push([]);
+        rows.push(['CUSTOMER CATEGORY', 'NAME', 'MOBILE', 'VISITS', 'TOTAL SPENT']);
+        d.monthlyCustomers.concat(d.regularCustomers).concat(d.oneTimeCustomers).forEach(function (c) {
+          rows.push([c.category, c.name, c.mobile, c.visits, c.totalSpent]);
+        });
+        var csv = rows.map(function (r) {
+          return r.map(function (cell) { return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(',');
+        }).join('\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'MedASIA_Monthly_Export_' + fmtCompact(d.fromIso) + '_to_' + fmtCompact(d.toIso) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('btn-save-exit-top').addEventListener('click', function () {
+        persistRecords();
+        try {
+          var mailVal = document.getElementById('recipient-email-input') && document.getElementById('recipient-email-input').value.trim();
+          if (mailVal) localStorage.setItem(EMAIL_KEY, mailVal);
+        } catch (err) {}
+        closeHub();
+        switchView('menu');
+        showToast('All changes saved locally. Returned to Main Menu.');
+      });
+
+      document.getElementById('btn-loyalty-search').addEventListener('click', renderLoyaltyBonusView);
+      document.getElementById('loyalty-search-input').addEventListener('input', renderLoyaltyBonusView);
+      document.getElementById('loyalty-search-type').addEventListener('change', renderLoyaltyBonusView);
+      document.getElementById('btn-loyalty-reset').addEventListener('click', function () {
+        document.getElementById('loyalty-search-input').value = '';
+        document.getElementById('loyalty-search-type').value = 'ALL';
+        renderLoyaltyBonusView();
+      });
+
+      initPinGate();
+      loadRecords();
+      addMedicineRow({ freq: 'BD' });
+      recalcNet();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
