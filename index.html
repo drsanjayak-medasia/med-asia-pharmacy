@@ -445,6 +445,7 @@
           <button type="button" id="nav-btn-customers" data-action="view" data-view="customers" class="nav-pill">05 &bull; Customer Categories</button>
           <button type="button" id="nav-btn-extract" data-action="open-hub" class="nav-pill">06 &bull; Daily Entry Extract</button>
           <button type="button" id="nav-btn-monthly" data-action="view" data-view="monthly" class="nav-pill">07 &bull; Last Month Export</button>
+          <button type="button" id="nav-btn-topsold" data-action="view" data-view="topsold" class="nav-pill">08 &bull; Most Sold Tablets</button>
         </div>
       </div>
     </header>
@@ -564,6 +565,18 @@
               <div class="bento-desc">Filter any date range to export overall pharmacy sales, top tablets bought &amp; counts, Monthly, Regular &amp; One-Time customer reports.</div>
             </div>
             <div class="bento-foot" style="color:#B45309;"><span>Open Last Month Export</span><span>&rarr;</span></div>
+          </button>
+
+          <button type="button" data-action="view" data-view="topsold" class="bento-btn">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num" style="background:#F3E8FF;color:#7E22CE;">08</div>
+                <span style="font-size:11px;font-weight:800;background:#FAF5FF;color:#6B21A8;padding:4px 10px;border-radius:999px;border:1px solid #E9D5FF;">Descending Count</span>
+              </div>
+              <div class="bento-title">8. Most Sold Tablets/Products</div>
+              <div class="bento-desc">View all sold tablets and products with their total count alone sorted in descending order.</div>
+            </div>
+            <div class="bento-foot" style="color:#7E22CE;"><span>View Count Descending</span><span>&rarr;</span></div>
           </button>
         </div>
       </section>
@@ -913,6 +926,23 @@
           </div>
         </div>
       </section>
+
+      <!-- 08. MOST SOLD TABLETS/PRODUCTS (COUNT ALONE, DESCENDING) -->
+      <section id="view-topsold" class="hidden">
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#7E22CE;">08 &bull; Product &amp; Tablet Ranking</div>
+              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Most Sold Tablets / Products (Descending Count)</h2>
+              <p style="margin:4px 0 0;font-size:13px;color:#475569;">Displays tablet/product name and total count alone sorted from highest to lowest across all saved records.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="text" id="topsold-search" placeholder="Filter tablet/product..." class="input-control" style="width:210px;" />
+            </div>
+          </div>
+          <div id="topsold-table-container" style="margin-top:14px;"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1168,7 +1198,7 @@
       }
 
       function switchView(viewName) {
-        var views = ['menu', 'entry', 'alerts', 'ledger', 'loyalty', 'customers', 'monthly'];
+        var views = ['menu', 'entry', 'alerts', 'ledger', 'loyalty', 'customers', 'monthly', 'topsold'];
         views.forEach(function (v) {
           var el = document.getElementById('view-' + v);
           if (el) el.classList.toggle('hidden', v !== viewName);
@@ -2148,6 +2178,42 @@
 
         renderMonthlyExportView();
         renderLoyaltyBonusView();
+        renderTopSoldView();
+      }
+
+      function renderTopSoldView() {
+        var container = document.getElementById('topsold-table-container');
+        if (!container) return;
+
+        var countsMap = {};
+        records.forEach(function (r) {
+          (r.items || []).forEach(function (it) {
+            var name = String(it.name || '').trim().toUpperCase();
+            if (!name) return;
+            var qty = Math.max(1, Number(it.qty) || 1);
+            countsMap[name] = (countsMap[name] || 0) + qty;
+          });
+        });
+
+        var q = (document.getElementById('topsold-search') ? document.getElementById('topsold-search').value : '').trim().toUpperCase();
+        var sorted = Object.keys(countsMap)
+          .map(function (name) { return { name: name, count: countsMap[name] }; })
+          .filter(function (item) { return !q || item.name.indexOf(q) !== -1; })
+          .sort(function (a, b) {
+            if (b.count !== a.count) return b.count - a.count;
+            return a.name.localeCompare(b.name);
+          });
+
+        if (!sorted.length) {
+          container.innerHTML = '<div style="font-size:13px;color:#64748B;padding:14px 0;text-align:center;">No tablets or products found.</div>';
+          return;
+        }
+
+        container.innerHTML = '<table class="report-table">' +
+          '<thead><tr><th>Tablet / Product Name</th><th style="text-align:right;width:140px;">Count</th></tr></thead>' +
+          '<tbody>' + sorted.map(function (item) {
+            return '<tr><td><strong>' + item.name + '</strong></td><td class="font-mono-code" style="text-align:right;font-weight:800;color:#7E22CE;font-size:14px;">' + item.count + '</td></tr>';
+          }).join('') + '</tbody></table>';
       }
 
       function computeCustomerLoyaltyProfiles() {
@@ -2999,6 +3065,7 @@
       document.getElementById('entry-discount-type').addEventListener('change', recalcNet);
 
       document.getElementById('ledger-search').addEventListener('input', renderAll);
+      document.getElementById('topsold-search').addEventListener('input', renderTopSoldView);
       document.getElementById('ledger-date-filter').addEventListener('change', renderAll);
 
       document.getElementById('btn-close-hub').addEventListener('click', closeHub);
