@@ -342,7 +342,9 @@
     .pdf-preview-scroll { max-height: 360px; overflow-y: auto; border: 1px solid #CBD5E1; border-radius: 10px; background: #FFFFFF; padding: 14px; }
     .loyalty-star-silver { color: #64748B; font-size: 20px; line-height: 1; }
     .loyalty-star-gold { color: #D97706; font-size: 20px; line-height: 1; }
+    .loyalty-star-platinum { color: #4F46E5; font-size: 20px; line-height: 1; }
     .loyalty-star-none { color: #CBD5E1; font-size: 20px; line-height: 1; }
+    .loyalty-result-card.tier-platinum { border-color: #6366F1; background: #EEF2FF; }
     .loyalty-result-card {
       border: 1.5px solid #E2E8F0;
       border-radius: 14px;
@@ -654,8 +656,15 @@
                 <datalist id="saved-mobiles-list"></datalist>
               </div>
               <div>
-                <label class="field-label" for="entry-name">Customer Name</label>
-                <input type="text" id="entry-name" list="saved-names-list" placeholder="e.g. HARI" required class="input-control" style="text-transform:uppercase;" />
+                <label class="field-label" for="entry-name">Customer Name &amp; Title</label>
+                <div style="display:flex;gap:6px;">
+                  <select id="entry-gender" class="input-control" style="width:82px;padding:10px 6px;" title="Title for WhatsApp greeting">
+                    <option value="AUTO">Auto</option>
+                    <option value="MR">Mr.</option>
+                    <option value="MS">Ms.</option>
+                  </select>
+                  <input type="text" id="entry-name" list="saved-names-list" placeholder="e.g. HARI" required class="input-control" style="text-transform:uppercase;flex:1;" />
+                </div>
                 <datalist id="saved-names-list"></datalist>
               </div>
               <div>
@@ -772,16 +781,20 @@
             <div>
               <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#B45309;">04 &bull; LOYALTY BONUS</div>
               <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Customer Star Tier &amp; Recommended Discount Lookup</h2>
-              <p style="margin:4px 0 0;font-size:13px;color:#475569;">Search by Customer Name, Phone Number, or Customer ID. <strong>2nd Visit = Silver Star (5% Discount)</strong> &bull; <strong>More than 2 Visits (&gt;2) = Gold Star (10% Discount)</strong>.</p>
+              <p style="margin:4px 0 0;font-size:13px;color:#475569;">Search by Name, Phone Number, or ID. <strong>Monthly Order</strong> = order in a month &gt; &#8377;2,000. <strong>2nd Visit = Silver Star (5%)</strong> &bull; <strong>3+ Visits or 2 Monthly Orders (&gt;&#8377;2,000) = Gold Star (10%)</strong> &bull; <strong>&gt;5 Visits or &gt;2 Monthly Orders = Platinum Star (15%)</strong>.</p>
             </div>
             <div class="kpi-row">
               <div class="kpi-box">
-                <div class="kpi-label">2nd Visit Tier</div>
-                <div class="kpi-val">&#9733; Silver Star &rarr; 5%</div>
+                <div class="kpi-label">2nd Visit</div>
+                <div class="kpi-val">&#9733; Silver &rarr; 5%</div>
               </div>
               <div class="kpi-box amber">
-                <div class="kpi-label">&gt;2 Visits Tier</div>
-                <div class="kpi-val">&#9733; Gold Star &rarr; 10%</div>
+                <div class="kpi-label">3+ Visits / 2 Monthly (&gt;&#8377;2k)</div>
+                <div class="kpi-val">&#9733; Gold &rarr; 10%</div>
+              </div>
+              <div class="kpi-box sky">
+                <div class="kpi-label">&gt;5 Visits / &gt;2 Monthly</div>
+                <div class="kpi-val">&#9733; Platinum &rarr; 15%</div>
               </div>
             </div>
           </div>
@@ -823,6 +836,9 @@
             <button type="button" data-action="cat" data-cat="Monthly Order" class="nav-pill">Monthly Order</button>
             <button type="button" data-action="cat" data-cat="Regular Customer" class="nav-pill">Regular</button>
             <button type="button" data-action="cat" data-cat="One-Time Customer" class="nav-pill">One-Time</button>
+            <button type="button" data-action="cat" data-cat="STAR_SILVER" class="nav-pill"><span class="loyalty-star-silver" style="font-size:14px;">&#9733;</span> Silver Star (5%)</button>
+            <button type="button" data-action="cat" data-cat="STAR_GOLD" class="nav-pill"><span class="loyalty-star-gold" style="font-size:14px;">&#9733;</span> Gold Star (10%)</button>
+            <button type="button" data-action="cat" data-cat="STAR_PLATINUM" class="nav-pill"><span class="loyalty-star-platinum" style="font-size:14px;">&#9733;</span> Platinum Star (15%)</button>
           </div>
         </div>
         <div id="customers-grid-container" class="grid-3"></div>
@@ -954,6 +970,7 @@
         'med_asia_pharmacy_records_v1'
       ];
       var EMAIL_KEY = 'med_asia_preferred_email_master';
+      var DISMISSED_ALERTS_KEY = 'med_asia_dismissed_refill_alerts_master';
       var STAFF_PIN = '9392';
       var PIN_SESSION_KEY = 'med_asia_pin_unlocked_9392';
       var REFERENCE_TODAY = '2026-12-15';
@@ -1062,6 +1079,7 @@
           id: r.id || 'UNKNOWN',
           date: r.date || REFERENCE_TODAY,
           name: (r.name || 'PATIENT').toUpperCase(),
+          gender: r.gender || '',
           mobile: String(r.mobile || '').replace(/\D/g, ''),
           payment: r.payment || 'CASH',
           gross: gross,
@@ -1269,6 +1287,13 @@
         document.getElementById('entry-name').value = b.name || '';
         document.getElementById('entry-payment').value = b.payment || 'CASH';
         document.getElementById('entry-gross').value = b.gross || 0;
+        if (b.discountAmount && b.discountAmount > 0) {
+          document.getElementById('entry-discount').value = b.discountAmount;
+          document.getElementById('entry-discount-type').value = 'flat';
+        } else {
+          document.getElementById('entry-discount').value = 0;
+          document.getElementById('entry-discount-type').value = 'flat';
+        }
 
         var container = document.getElementById('medicine-rows-container');
         container.innerHTML = '';
@@ -1283,22 +1308,32 @@
         if (!Array.isArray(rows2d) || rows2d.length === 0) return [];
         var defaultDate = document.getElementById('entry-date').value || REFERENCE_TODAY;
 
+        // Detect header row (e.g. "Bill Number | Bill Date | Bill Time | Customer Name | ... | DiscountAmount | BillAmount with Disc")
         var headerIdx = -1;
-        var colMap = { date: -1, name: -1, mobile: -1, tablet: -1, qty: -1, freq: -1, payment: -1, amount: -1, discount: -1 };
-        for (var r = 0; r < Math.min(5, rows2d.length); r++) {
-          var rowLower = rows2d[r].map(function (c) { return String(c || '').trim().toLowerCase(); });
+        var colMap = {
+          billNo: -1, date: -1, name: -1, custCode: -1, mobile: -1,
+          tablet: -1, qty: -1, freq: -1, payment: -1,
+          billAmt: -1, netAmt: -1, grossWithDisc: -1, discount: -1
+        };
+
+        for (var r = 0; r < Math.min(10, rows2d.length); r++) {
+          var rowLower = rows2d[r].map(function (c) { return String(c || '').trim().toLowerCase().replace(/\s+/g, ' '); });
           var matches = 0;
           rowLower.forEach(function (cell, idx) {
             if (!cell) return;
-            if (cell.indexOf('date') !== -1) { colMap.date = idx; matches++; }
-            else if (cell.indexOf('mobile') !== -1 || cell.indexOf('phone') !== -1 || cell.indexOf('contact') !== -1 || cell.indexOf('no') === 0) { colMap.mobile = idx; matches++; }
-            else if (cell.indexOf('customer') !== -1 || cell.indexOf('patient') !== -1 || cell === 'name') { colMap.name = idx; matches++; }
+            if (cell === 'bill number' || cell === 'bill no') { colMap.billNo = idx; matches += 2; }
+            else if (cell === 'bill date' || cell.indexOf('date') !== -1) { colMap.date = idx; matches++; }
+            else if (cell === 'customer name' || cell === 'patient name' || cell === 'name') { colMap.name = idx; matches += 2; }
+            else if (cell === 'customer code' || cell === 'cust code') { colMap.custCode = idx; matches++; }
+            else if (cell.indexOf('mobile') !== -1 || cell.indexOf('phone') !== -1 || cell.indexOf('contact') !== -1) { colMap.mobile = idx; matches++; }
             else if (cell.indexOf('tablet') !== -1 || cell.indexOf('med') !== -1 || cell.indexOf('drug') !== -1 || cell.indexOf('item') !== -1 || cell.indexOf('product') !== -1) { colMap.tablet = idx; matches++; }
-            else if (cell.indexOf('qty') !== -1 || cell.indexOf('count') !== -1 || cell.indexOf('quantity') !== -1 || cell.indexOf('tabs') !== -1) { colMap.qty = idx; matches++; }
-            else if (cell.indexOf('freq') !== -1 || cell.indexOf('dosage') !== -1 || cell.indexOf('od') !== -1 || cell.indexOf('bd') !== -1) { colMap.freq = idx; matches++; }
+            else if (cell === 'qty' || cell.indexOf('quantity') !== -1) { colMap.qty = idx; matches++; }
+            else if (cell.indexOf('freq') !== -1 || cell.indexOf('dosage') !== -1) { colMap.freq = idx; matches++; }
             else if (cell.indexOf('pay') !== -1 || cell.indexOf('mode') !== -1) { colMap.payment = idx; matches++; }
-            else if (cell.indexOf('disc') !== -1) { colMap.discount = idx; matches++; }
-            else if (cell.indexOf('amount') !== -1 || cell.indexOf('total') !== -1 || cell.indexOf('net') !== -1 || cell.indexOf('gross') !== -1 || cell.indexOf('price') !== -1 || cell.indexOf('rs') !== -1) { colMap.amount = idx; matches++; }
+            else if (cell === 'discountamount' || cell === 'discount amount' || cell.indexOf('disc') !== -1) { colMap.discount = idx; matches++; }
+            else if (cell === 'billamount with disc' || cell === 'gross amount') { colMap.grossWithDisc = idx; matches++; }
+            else if (cell === 'bill amount') { colMap.billAmt = idx; matches++; }
+            else if (cell === 'net receipt' || cell === 'net amount') { colMap.netAmt = idx; matches++; }
           });
           if (matches >= 2) {
             headerIdx = r;
@@ -1327,6 +1362,13 @@
           return defaultDate;
         }
 
+        function parseNum(val) {
+          if (typeof val === 'number') return isNaN(val) ? 0 : val;
+          var cleaned = String(val || '').replace(/[^0-9.\-]/g, '');
+          var n = parseFloat(cleaned);
+          return isNaN(n) ? 0 : n;
+        }
+
         var grouped = {};
         var orderedKeys = [];
         var startRow = headerIdx >= 0 ? headerIdx + 1 : 0;
@@ -1337,63 +1379,61 @@
 
           var rowStrs = row.map(function (c) { return String(c || '').trim(); });
           var joinedUpper = rowStrs.join(' ').toUpperCase();
-          if (joinedUpper.indexOf('TOTAL') === 0 && rowStrs.filter(Boolean).length <= 2) continue;
 
-          var mobile = '';
-          if (colMap.mobile >= 0 && rowStrs[colMap.mobile]) {
-            mobile = rowStrs[colMap.mobile].replace(/\D/g, '').slice(-10);
-          } else {
-            var mMatch = joinedUpper.match(/(?:\+91[\s-]?)?([6-9]\d{9})/);
-            if (mMatch) mobile = mMatch[1];
+          // If billNo column exists and is empty/NaN (such as summary/total footer rows in 14122026.xlsx), skip safely
+          var billNoVal = colMap.billNo >= 0 ? rowStrs[colMap.billNo] : '';
+          if (colMap.billNo >= 0 && (!billNoVal || billNoVal.toUpperCase() === 'NAN' || billNoVal.toUpperCase().indexOf('TOTAL') !== -1)) {
+            continue;
           }
 
           var custName = '';
-          if (colMap.name >= 0 && rowStrs[colMap.name]) {
-            custName = rowStrs[colMap.name].toUpperCase();
-          } else {
+          if (colMap.name >= 0 && rowStrs[colMap.name] && rowStrs[colMap.name].toUpperCase() !== 'NAN') {
+            custName = rowStrs[colMap.name].toUpperCase().replace(/\s+/g, ' ').trim();
+          } else if (colMap.billNo < 0) {
             for (var cIdx = 0; cIdx < rowStrs.length; cIdx++) {
               var cellUp = rowStrs[cIdx].toUpperCase();
-              if (/^[A-Z][A-Z\s\.]{2,24}$/.test(cellUp) && !/^(CASH|G-?PAY|GPAY|CARD|OD|BD|TDS|SOS|T\..*)$/.test(cellUp)) {
+              if (/^[A-Z][A-Z\s\.]{2,24}$/.test(cellUp) && !/^(CASH|G-?PAY|GPAY|CARD|OD|BD|TDS|SOS)$/.test(cellUp)) {
                 custName = cellUp;
                 break;
               }
             }
           }
 
-          var rawTablet = colMap.tablet >= 0 ? rowStrs[colMap.tablet].toUpperCase() : '';
-          if (!rawTablet) {
-            for (var tIdx = 0; tIdx < rowStrs.length; tIdx++) {
-              var upVal = rowStrs[tIdx].toUpperCase();
-              if (upVal && upVal !== custName && !/^\d+$/.test(upVal) && !/^[6-9]\d{9}$/.test(upVal.replace(/\D/g, '')) && !/^(CASH|G-?PAY|GPAY|CARD|OD|BD|TDS|SOS)$/.test(upVal) && !/^\d{1,2}[\/\-]\d{1,2}/.test(upVal)) {
-                rawTablet = upVal;
-                break;
-              }
-            }
+          // Skip summary/total rows even if billNo column wasn't mapped
+          if (!custName && colMap.billNo < 0) continue;
+          if (/^TOTAL\b/.test(custName) || /^GRAND TOTAL\b/.test(custName)) continue;
+
+          var mobile = '';
+          if (colMap.mobile >= 0 && rowStrs[colMap.mobile]) {
+            var mobDigits = rowStrs[colMap.mobile].replace(/\D/g, '');
+            if (mobDigits.length >= 10) mobile = mobDigits.slice(-10);
+          } else if (colMap.billNo < 0) {
+            var mMatch = joinedUpper.match(/(?:\+91[\s-]?)?([6-9]\d{9})/);
+            if (mMatch) mobile = mMatch[1];
           }
 
-          var qtyVal = 1;
-          if (colMap.qty >= 0 && rowStrs[colMap.qty]) {
-            qtyVal = Math.max(1, parseInt(rowStrs[colMap.qty], 10) || 1);
-          } else {
-            for (var qIdx = 0; qIdx < rowStrs.length; qIdx++) {
-              var numOnly = Number(rowStrs[qIdx]);
-              if (!isNaN(numOnly) && numOnly >= 1 && numOnly <= 60 && String(rowStrs[qIdx]).length <= 2) {
-                qtyVal = numOnly;
-                break;
-              }
-            }
+          var custCode = '';
+          if (colMap.custCode >= 0 && rowStrs[colMap.custCode] && rowStrs[colMap.custCode].toUpperCase() !== 'NAN') {
+            var codeNum = parseNum(row[colMap.custCode]);
+            if (codeNum > 0) custCode = String(Math.round(codeNum));
           }
 
-          var freqVal = 'BD';
-          if (colMap.freq >= 0 && rowStrs[colMap.freq]) {
-            var fUp = rowStrs[colMap.freq].toUpperCase();
-            if (fUp.indexOf('OD') !== -1 || fUp === '1') freqVal = 'OD';
-            else if (fUp.indexOf('TDS') !== -1 || fUp === '3') freqVal = 'TDS';
-            else if (fUp.indexOf('SOS') !== -1) freqVal = 'SOS';
-            else freqVal = 'BD';
-          } else if (rawTablet) {
-            if (rawTablet.indexOf('AZITHRAL') !== -1 || rawTablet.indexOf('PANTOSEC') !== -1 || rawTablet.indexOf('OMEE') !== -1 || rawTablet.indexOf('BECOSULES') !== -1 || rawTablet.indexOf('MONTEWOK') !== -1) freqVal = 'OD';
-            else if (rawTablet.indexOf('DOLO') !== -1) freqVal = 'TDS';
+          var discAmt = colMap.discount >= 0 ? Math.max(0, Math.round(parseNum(row[colMap.discount]))) : 0;
+          var netPaid = 0;
+          if (colMap.netAmt >= 0 && parseNum(row[colMap.netAmt]) > 0) {
+            netPaid = Math.round(parseNum(row[colMap.netAmt]));
+          } else if (colMap.billAmt >= 0 && parseNum(row[colMap.billAmt]) > 0) {
+            netPaid = Math.round(parseNum(row[colMap.billAmt]));
+          }
+
+          var grossAmt = 0;
+          if (colMap.grossWithDisc >= 0 && parseNum(row[colMap.grossWithDisc]) > 0) {
+            grossAmt = Math.round(parseNum(row[colMap.grossWithDisc]));
+          } else if (netPaid > 0) {
+            grossAmt = netPaid + discAmt;
+          } else if (colMap.billAmt >= 0) {
+            grossAmt = Math.round(parseNum(row[colMap.billAmt])) + discAmt;
+            netPaid = Math.max(0, grossAmt - discAmt);
           }
 
           var payVal = 'CASH';
@@ -1402,67 +1442,70 @@
             if (pUp.indexOf('PAY') !== -1 || pUp.indexOf('UPI') !== -1) payVal = 'G-PAY';
             else if (pUp.indexOf('CARD') !== -1) payVal = 'CARD';
             else if (pUp.indexOf('CREDIT') !== -1) payVal = 'CREDIT';
-          } else if (joinedUpper.indexOf('G-PAY') !== -1 || joinedUpper.indexOf('GPAY') !== -1 || joinedUpper.indexOf('G PAY') !== -1) {
-            payVal = 'G-PAY';
-          }
-
-          var amtVal = 0;
-          if (colMap.amount >= 0 && rowStrs[colMap.amount]) {
-            amtVal = Math.max(0, parseFloat(rowStrs[colMap.amount].replace(/[^0-9\.]/g, '')) || 0);
-          } else {
-            for (var aIdx = rowStrs.length - 1; aIdx >= 0; aIdx--) {
-              var cleanNum = rowStrs[aIdx].replace(/[^0-9\.]/g, '');
-              var nVal = Number(cleanNum);
-              if (cleanNum && !isNaN(nVal) && nVal >= 10 && nVal < 100000 && cleanNum.length <= 5) {
-                amtVal = Math.round(nVal);
-                break;
-              }
-            }
           }
 
           var rowDate = colMap.date >= 0 ? normalizeExcelDate(row[colMap.date]) : defaultDate;
-          if (!custName && !mobile && !rawTablet) continue;
+          var groupKey = rowDate + '|' + (billNoVal || (mobile || custName) + '|' + i);
 
-          var groupKey = rowDate + '|' + (mobile || custName || ('ROW_' + i));
-          if (!grouped[groupKey]) {
-            grouped[groupKey] = {
-              date: rowDate,
-              name: custName || 'PATIENT',
-              mobile: mobile,
-              payment: payVal,
-              gross: amtVal,
-              items: []
-            };
-            orderedKeys.push(groupKey);
-          } else if (amtVal > 0 && grouped[groupKey].gross === 0) {
-            grouped[groupKey].gross = amtVal;
+          var itemsList = [];
+          var rawTablet = colMap.tablet >= 0 ? rowStrs[colMap.tablet].toUpperCase() : '';
+          var qtyVal = colMap.qty >= 0 ? Math.max(1, parseInt(rowStrs[colMap.qty], 10) || 1) : 1;
+          var freqVal = 'BD';
+          if (colMap.freq >= 0 && rowStrs[colMap.freq]) {
+            var fUp = rowStrs[colMap.freq].toUpperCase();
+            if (fUp.indexOf('OD') !== -1 || fUp === '1') freqVal = 'OD';
+            else if (fUp.indexOf('TDS') !== -1 || fUp === '3') freqVal = 'TDS';
+            else if (fUp.indexOf('SOS') !== -1) freqVal = 'SOS';
           }
 
-          if (rawTablet) {
+          if (rawTablet && rawTablet !== 'NAN') {
             rawTablet.split(/[,;]+/).forEach(function (part) {
               var cleanMed = part.trim();
               if (!cleanMed) return;
-              var inlineQty = cleanMed.match(/\(?x?(\d{1,2})\)?$/i);
-              var qUse = inlineQty ? Math.max(1, Number(inlineQty[1])) : qtyVal;
-              var nameUse = inlineQty ? cleanMed.replace(/\(?x?\d{1,2}\)?$/i, '').trim() : cleanMed;
-              grouped[groupKey].items.push({
-                name: nameUse,
-                qty: qUse,
+              itemsList.push({
+                name: cleanMed,
+                qty: qtyVal,
                 freq: freqVal,
                 perDay: freqPerDay(freqVal),
-                days: Math.max(1, Math.ceil(qUse / freqPerDay(freqVal)))
+                days: Math.max(1, Math.ceil(qtyVal / freqPerDay(freqVal)))
               });
             });
+          } else {
+            // Match known seeded/saved items for this customer if available so dosage/refills stay helpful
+            var existingMatch = records.find(function (rec) {
+              return rec.name === custName && rec.items && rec.items.length > 0;
+            });
+            if (existingMatch) {
+              itemsList = existingMatch.items.map(function (it) {
+                return { name: it.name, qty: it.qty, freq: it.freq, perDay: it.perDay || freqPerDay(it.freq), days: it.days || 1 };
+              });
+            } else {
+              itemsList.push({
+                name: billNoVal ? ('PHARMACY BILL ' + billNoVal) : 'T. GENERAL',
+                qty: 1,
+                freq: 'BD',
+                perDay: 2,
+                days: 1
+              });
+            }
           }
+
+          grouped[groupKey] = {
+            date: rowDate,
+            name: custName || 'PATIENT',
+            mobile: mobile,
+            custCode: custCode,
+            billNo: billNoVal,
+            payment: payVal,
+            gross: grossAmt || netPaid,
+            discountAmount: discAmt,
+            net: netPaid || grossAmt,
+            items: itemsList
+          };
+          orderedKeys.push(groupKey);
         }
 
-        return orderedKeys.map(function (k) {
-          var entry = grouped[k];
-          if (!entry.items.length) {
-            entry.items.push({ name: 'T. GENERAL', qty: 1, freq: 'BD', perDay: 2, days: 1 });
-          }
-          return entry;
-        });
+        return orderedKeys.map(function (k) { return grouped[k]; });
       }
 
       function handleOcrImageFile(file) {
@@ -1704,6 +1747,9 @@
         document.getElementById('generated-customer-id').textContent = r.id;
         document.getElementById('entry-mobile').value = r.mobile || '';
         document.getElementById('entry-name').value = r.name || '';
+        if (document.getElementById('entry-gender')) {
+          document.getElementById('entry-gender').value = (r.gender === 'MR' || r.gender === 'MS') ? r.gender : 'AUTO';
+        }
         document.getElementById('entry-payment').value = r.payment || 'CASH';
         document.getElementById('entry-gross').value = r.gross || 0;
 
@@ -1750,6 +1796,8 @@
         var isUpdating = Boolean(editingRecordId);
         var id = isUpdating ? editingRecordId : getNextId(date);
         var name = document.getElementById('entry-name').value.trim().toUpperCase();
+        var genderSel = document.getElementById('entry-gender') ? document.getElementById('entry-gender').value : 'AUTO';
+        var gender = (genderSel === 'MR' || genderSel === 'MS') ? genderSel : '';
         var mobile = document.getElementById('entry-mobile').value.replace(/\D/g, '');
         var payment = document.getElementById('entry-payment').value;
         var gross = Math.max(0, Number(document.getElementById('entry-gross').value) || 0);
@@ -1771,7 +1819,7 @@
         });
 
         var updatedObj = {
-          id: id, date: date, name: name, mobile: mobile, payment: payment,
+          id: id, date: date, name: name, gender: gender, mobile: mobile, payment: payment,
           gross: gross, discountAmount: discountAmount, discountDisplay: discountDisplay, net: net, items: items
         };
 
@@ -1793,15 +1841,109 @@
         switchView('ledger');
       }
 
+      function getDismissedAlertsMap() {
+        try {
+          var raw = localStorage.getItem(DISMISSED_ALERTS_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        } catch (err) {}
+        return {};
+      }
+
+      function saveDismissedAlertsMap(mapObj) {
+        try {
+          localStorage.setItem(DISMISSED_ALERTS_KEY, JSON.stringify(mapObj || {}));
+        } catch (err) {}
+      }
+
+      function buildAlertKey(recId, itemName, endIso) {
+        return String(recId || '') + '::' + String(itemName || '').toUpperCase() + '::' + String(endIso || '');
+      }
+
+      function markAlertRefillSent(alertKey) {
+        if (!alertKey) return;
+        var mapObj = getDismissedAlertsMap();
+        mapObj[alertKey] = REFERENCE_TODAY;
+        saveDismissedAlertsMap(mapObj);
+        renderAll();
+      }
+
+      function formatSalutedCustomerName(rawName, explicitGender) {
+        var clean = String(rawName || '').trim().replace(/\s+/g, ' ');
+        if (!clean) return 'Customer';
+
+        var upper = clean.toUpperCase();
+        if (upper === 'UNKNOWN NUMBER' || upper === 'WALK-IN PATIENT' || upper === 'PATIENT') {
+          return 'Customer';
+        }
+
+        // Check if name already starts with MR / MRS / MS / MISS / SMT / SRI
+        var titleMatch = upper.match(/^(MR|MRS|MS|MISS|SMT|SRI|SHRI)\.?\s+(.+)$/);
+        var baseName = titleMatch ? titleMatch[2].trim() : clean;
+        var titleCaseName = baseName.toLowerCase().replace(/\b\w/g, function (ch) { return ch.toUpperCase(); });
+
+        if (explicitGender === 'MR') return 'Mr. ' + titleCaseName;
+        if (explicitGender === 'MS') return 'Ms. ' + titleCaseName;
+
+        if (titleMatch) {
+          var prefix = titleMatch[1];
+          if (prefix === 'MR' || prefix === 'SRI' || prefix === 'SHRI') return 'Mr. ' + titleCaseName;
+          return 'Ms. ' + titleCaseName;
+        }
+
+        var firstToken = baseName.toUpperCase().split(/\s+/)[0].replace(/[^A-Z]/g, '');
+        var femaleNames = {
+          NALINI: 1, PRETHI: 1, PREETHI: 1, SARASWATHI: 1, ANITHA: 1, SULOCHANA: 1,
+          SHRUTHI: 1, SRUTHI: 1, ANUSIYA: 1, ANUSUYA: 1, VANI: 1, BANU: 1, PRIYA: 1,
+          SATHYA: 1, KAVITHA: 1, LAKSHMI: 1, DEVI: 1, MEENA: 1, REVATHI: 1,
+          DIVYA: 1, GAYATHRI: 1, RADHA: 1, GEETHA: 1, SANGEETHA: 1, DEEPIKA: 1,
+          MALATHI: 1, PADMA: 1, UMA: 1, CHITRA: 1, JANAKI: 1, SHANTHI: 1,
+          SUMATHI: 1, VASANTHI: 1, NITHYA: 1, RAMYA: 1, SANDHYA: 1, SWATHI: 1,
+          POORNIMA: 1, KEERTHANA: 1, PAVITHRA: 1, SUBHA: 1, VIDHYA: 1, LATHA: 1,
+          SUJATHA: 1, RENUKA: 1, KALPANA: 1, BHAVANI: 1, INDHU: 1, INDU: 1,
+          SELVI: 1, TAMILSELVI: 1, JAYANTHI: 1, KALA: 1, MALA: 1, USHA: 1,
+          REKHA: 1, ASHA: 1, NISHA: 1, POOJA: 1, SNEHA: 1, ARCHANA: 1,
+          AISHWARYA: 1, HARINI: 1, JANANI: 1, KRITHIKA: 1, MADHUMITHA: 1,
+          MEENAKSHI: 1, NANDHINI: 1, NANDINI: 1, PRIYANKA: 1, RESHMA: 1,
+          ROHINI: 1, SHOBHA: 1, SOWMYA: 1, VAISHNAVI: 1, YAMUNA: 1, YOGESHWARI: 1
+        };
+        var maleNames = {
+          HARI: 1, RAMESH: 1, KUMAR: 1, ARAVIND: 1, SHASHWATH: 1, DAYALAN: 1,
+          DINESH: 1, KAAMESH: 1, VISHAL: 1, DANIEL: 1, JACOP: 1, JACOB: 1,
+          PALANI: 1, SELVA: 1, SEKAR: 1, KIRAN: 1, MUKESH: 1, RAM: 1,
+          AJAY: 1, JOHNY: 1, PETER: 1, GOWTHAM: 1, MURUGESAN: 1, AJITH: 1,
+          DAVID: 1, SURESH: 1, RAJESH: 1, MAHESH: 1, GANESH: 1, KARTHIK: 1,
+          ARUN: 1, VIJAY: 1, SURYA: 1, PRAKASH: 1, SENTHIL: 1, BALAJI: 1,
+          MANOJ: 1, SANTHOSH: 1, VIGNESH: 1, ASHOK: 1, ANAND: 1, MOHAN: 1,
+          RAVI: 1, SHANKAR: 1, VENKATESH: 1, SRINIVASAN: 1, KRISHNAN: 1,
+          SUBRAMANIAM: 1, NATARAJAN: 1, GOPAL: 1, SATHISH: 1, NAVEEN: 1,
+          PRAVEEN: 1, DEEPAK: 1, RAHUL: 1, ROHIT: 1, VIKRAM: 1, SANJAY: 1
+        };
+
+        if (femaleNames[firstToken]) return 'Ms. ' + titleCaseName;
+        if (maleNames[firstToken]) return 'Mr. ' + titleCaseName;
+
+        // Heuristic for common South Indian feminine endings when not in explicit list
+        if (/(THI|WATHI|NITHA|PRIYA|DEVI|SELVI|LAKSHMI|KUMARI|VALLI|MATHI|JYOTHI)$/i.test(firstToken)) {
+          return 'Ms. ' + titleCaseName;
+        }
+        return 'Mr. ' + titleCaseName;
+      }
+
       function getAlerts() {
         var list = [];
+        var dismissed = getDismissedAlertsMap();
         records.forEach(function (r) {
           r.items.forEach(function (it) {
             var endIso = addDays(r.date, it.days);
             var rem = diffDays(REFERENCE_TODAY, endIso);
-            if (rem <= 1) {
+            var alertKey = buildAlertKey(r.id, it.name, endIso);
+            if (rem <= 1 && !dismissed[alertKey]) {
               list.push({
-                customerId: r.id, name: r.name, mobile: r.mobile, billDate: r.date,
+                alertKey: alertKey,
+                customerId: r.id, name: r.name, gender: r.gender || '', mobile: r.mobile, billDate: r.date,
                 itemName: it.name, qty: it.qty, freq: it.freq, endDate: endIso, remaining: rem
               });
             }
@@ -1859,7 +2001,8 @@
         } else {
           alertsBox.innerHTML = alerts.map(function (a) {
             var tag = a.remaining < 0 ? 'OVERDUE BY ' + Math.abs(a.remaining) + ' DAY(S)' : (a.remaining === 0 ? 'FINISHING TODAY' : 'FINISHING TOMORROW');
-            var msg = encodeURIComponent('Hello ' + a.name + ', from Med ASIA Pharmacy (Mogappair). Your ' + a.itemName + ' (' + a.freq + ') from bill ' + a.customerId + ' is finishing. Do you want a refill?');
+            var salutedName = formatSalutedCustomerName(a.name, a.gender);
+            var msg = encodeURIComponent('Hello ' + salutedName + ', from Med ASIA Pharmacy (Mogappair). Your ' + a.itemName + ' (' + a.freq + ') from bill ' + a.customerId + ' is finishing. Do you want a refill?');
             return '<div class="alert-card-item">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
                 '<span style="background:#F31D11;color:#FFF;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;">' + tag + '</span>' +
@@ -1870,7 +2013,7 @@
               '<div style="font-size:12px;color:#475569;margin-top:4px;">Ends: <strong>' + fmtDate(a.endDate) + '</strong></div>' +
               '<div style="margin-top:12px;padding-top:10px;border-top:1px solid #FECACA;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
                 '<button type="button" class="btn btn-teal" data-refill-bill="' + a.customerId + '" style="padding:7px 12px;font-size:12px;">Autofill Refill Entry</button>' +
-                '<a href="https://wa.me/91' + a.mobile + '?text=' + msg + '" target="_blank" rel="noopener" class="btn btn-primary" style="padding:7px 12px;font-size:12px;">WhatsApp Refill &rarr;</a>' +
+                '<a href="https://wa.me/91' + a.mobile + '?text=' + msg + '" target="_blank" rel="noopener" data-wa-alert-key="' + a.alertKey + '" class="btn btn-primary" style="padding:7px 12px;font-size:12px;">WhatsApp Refill &rarr;</a>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -1938,28 +2081,70 @@
           }).join('');
         }
 
-        // Customer Categories render
-        var custs = classifySubset(records).filter(function (c) {
-          return categoryFilter === 'ALL' || c.category === categoryFilter;
+        // Customer Categories render (supports Category & Star Tier filter buttons)
+        var loyaltyByKey = {};
+        computeCustomerLoyaltyProfiles().forEach(function (lp) {
+          loyaltyByKey[lp.key] = lp;
         });
-        document.getElementById('customers-grid-container').innerHTML = custs.map(function (c) {
-          var badgeBg = c.category === 'Monthly Order' ? '#E0E7FF;color:#3730A3' : (c.category === 'Regular Customer' ? '#DCFCE7;color:#166534' : '#F1F5F9;color:#334155');
-          return '<div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">' +
-            '<div>' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-                '<span style="background:' + badgeBg.split(';')[0] + ';color:' + badgeBg.split(';')[1] + ';padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;">' + c.category + '</span>' +
-                '<span class="font-mono-code" style="font-size:12px;color:#64748B;">' + c.visits + ' Visit(s)</span>' +
+
+        var custs = classifySubset(records).map(function (c) {
+          var key = (c.mobile && c.mobile.length >= 6) ? c.mobile : c.name;
+          var lp = loyaltyByKey[key] || { starTier: 'NONE', starLabel: '1st Visit', recommendedDiscountPct: 0 };
+          return {
+            name: c.name,
+            mobile: c.mobile,
+            visits: c.visits,
+            totalSpent: c.totalSpent,
+            totalDiscount: c.totalDiscount,
+            lastDate: c.lastDate,
+            items: c.items,
+            longSupply: c.longSupply,
+            category: c.category,
+            starTier: lp.starTier,
+            recommendedDiscountPct: lp.recommendedDiscountPct
+          };
+        }).filter(function (c) {
+          if (categoryFilter === 'ALL') return true;
+          if (categoryFilter === 'STAR_SILVER') return c.starTier === 'SILVER';
+          if (categoryFilter === 'STAR_GOLD') return c.starTier === 'GOLD' || c.starTier === 'GOLD_VISITS';
+          if (categoryFilter === 'STAR_PLATINUM') return c.starTier === 'PLATINUM';
+          return c.category === categoryFilter;
+        });
+
+        if (!custs.length) {
+          document.getElementById('customers-grid-container').innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#64748B;">No customers match this filter yet.</div>';
+        } else {
+          document.getElementById('customers-grid-container').innerHTML = custs.map(function (c) {
+            var badgeBg = c.category === 'Monthly Order' ? '#E0E7FF;color:#3730A3' : (c.category === 'Regular Customer' ? '#DCFCE7;color:#166534' : '#F1F5F9;color:#334155');
+            var starHtml = '';
+            if (c.starTier === 'PLATINUM') {
+              starHtml = '<span style="background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;">&#9733; Platinum (15%)</span>';
+            } else if (c.starTier === 'GOLD' || c.starTier === 'GOLD_VISITS') {
+              starHtml = '<span style="background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;">&#9733; Gold (10%)</span>';
+            } else if (c.starTier === 'SILVER') {
+              starHtml = '<span style="background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;">&#9733; Silver (5%)</span>';
+            }
+
+            return '<div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">' +
+              '<div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+                  '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+                    '<span style="background:' + badgeBg.split(';')[0] + ';color:' + badgeBg.split(';')[1] + ';padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;">' + c.category + '</span>' +
+                    starHtml +
+                  '</div>' +
+                  '<span class="font-mono-code" style="font-size:12px;color:#64748B;">' + c.visits + ' Visit(s)</span>' +
+                '</div>' +
+                '<div style="font-size:17px;font-weight:800;">' + c.name + '</div>' +
+                '<div class="font-mono-code" style="font-size:12px;color:#475569;margin-top:2px;">' + c.mobile + ' &bull; Last: ' + fmtDate(c.lastDate) + '</div>' +
+                '<div style="font-size:12px;color:#475569;margin-top:8px;"><strong>History:</strong> ' + c.items.join(', ') + '</div>' +
               '</div>' +
-              '<div style="font-size:17px;font-weight:800;">' + c.name + '</div>' +
-              '<div class="font-mono-code" style="font-size:12px;color:#475569;margin-top:2px;">' + c.mobile + ' &bull; Last: ' + fmtDate(c.lastDate) + '</div>' +
-              '<div style="font-size:12px;color:#475569;margin-top:8px;"><strong>History:</strong> ' + c.items.join(', ') + '</div>' +
-            '</div>' +
-            '<div style="padding-top:10px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">' +
-              '<span class="font-mono-code" style="color:#0B9B2E;font-size:14px;">\u20B9' + c.totalSpent + '</span>' +
-              '<button type="button" class="btn btn-teal" data-autofill-mobile="' + c.mobile + '" style="padding:6px 12px;font-size:11px;">Autofill Entry &rarr;</button>' +
-            '</div>' +
-          '</div>';
-        }).join('');
+              '<div style="padding-top:10px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">' +
+                '<span class="font-mono-code" style="color:#0B9B2E;font-size:14px;">\u20B9' + c.totalSpent + '</span>' +
+                '<button type="button" class="btn btn-teal" data-autofill-mobile="' + c.mobile + '" style="padding:6px 12px;font-size:11px;">Autofill Entry &rarr;</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
 
         renderMonthlyExportView();
         renderLoyaltyBonusView();
@@ -1977,38 +2162,69 @@
               ids: [],
               visits: 0,
               totalNet: 0,
-              lastDate: r.date
+              lastDate: r.date,
+              monthTotals: {}
             };
           }
+          var amt = Number(r.net) || 0;
           byKey[key].visits += 1;
-          byKey[key].totalNet += Number(r.net) || 0;
+          byKey[key].totalNet += amt;
           if (byKey[key].ids.indexOf(r.id) === -1) byKey[key].ids.push(r.id);
           if (r.date > byKey[key].lastDate) byKey[key].lastDate = r.date;
+
+          var ym = String(r.date || REFERENCE_TODAY).slice(0, 7);
+          if (!byKey[key].monthTotals[ym]) byKey[key].monthTotals[ym] = 0;
+          byKey[key].monthTotals[ym] += amt;
         });
 
         return Object.keys(byKey).map(function (k) {
           var p = byKey[k];
+          var monthsSorted = Object.keys(p.monthTotals).sort();
+          var monthlyOrderCount = 0;
+          monthsSorted.forEach(function (ym) {
+            if (p.monthTotals[ym] > 2000) {
+              monthlyOrderCount += 1;
+            }
+          });
+
+          var isMonthlyCustomer = monthlyOrderCount >= 1 && monthsSorted.length >= 1;
           var starTier = 'NONE';
           var starLabel = 'No Star (1st Visit)';
           var starSymbol = '&#9734;';
           var starClass = 'loyalty-star-none';
           var recommendedDiscountPct = 0;
           var cardClass = '';
+          var discColor = '#64748B';
 
-          if (p.visits > 2) {
+          // Platinum Star: >2 monthly orders (>Rs.2,000) OR >5 total visits
+          if (monthlyOrderCount > 2 || p.visits > 5) {
+            starTier = 'PLATINUM';
+            starLabel = 'Platinum Star (' + (monthlyOrderCount > 2 ? (monthlyOrderCount + ' Monthly Orders >Rs.2k') : (p.visits + ' Visits')) + ')';
+            starSymbol = '&#9733;';
+            starClass = 'loyalty-star-platinum';
+            recommendedDiscountPct = 15;
+            cardClass = ' tier-platinum';
+            discColor = '#4338CA';
+          } else if (monthlyOrderCount === 2 || p.visits >= 3) {
+            // Gold Star: 3 or more visits (3+) OR 2 monthly orders (>Rs.2,000)
             starTier = 'GOLD';
-            starLabel = 'Gold Star (>2 Visits)';
+            starLabel = monthlyOrderCount === 2
+              ? 'Gold Star (2 Monthly Orders >Rs.2k)'
+              : ('Gold Star (' + p.visits + ' Visits)');
             starSymbol = '&#9733;';
             starClass = 'loyalty-star-gold';
             recommendedDiscountPct = 10;
             cardClass = ' tier-gold';
+            discColor = '#B45309';
           } else if (p.visits === 2) {
+            // Silver Star: 2nd visit
             starTier = 'SILVER';
             starLabel = 'Silver Star (2nd Visit)';
             starSymbol = '&#9733;';
             starClass = 'loyalty-star-silver';
             recommendedDiscountPct = 5;
             cardClass = ' tier-silver';
+            discColor = '#334155';
           }
 
           return {
@@ -2019,12 +2235,16 @@
             visits: p.visits,
             totalNet: p.totalNet,
             lastDate: p.lastDate,
+            monthsCount: monthsSorted.length,
+            monthlyOrderCount: monthlyOrderCount,
+            isMonthlyCustomer: isMonthlyCustomer,
             starTier: starTier,
             starLabel: starLabel,
             starSymbol: starSymbol,
             starClass: starClass,
             recommendedDiscountPct: recommendedDiscountPct,
-            cardClass: cardClass
+            cardClass: cardClass,
+            discColor: discColor
           };
         });
       }
@@ -2058,6 +2278,9 @@
           var discText = p.recommendedDiscountPct > 0
             ? (p.recommendedDiscountPct + '% Recommended Discount (Est. \u20B9' + recAmt + ' on \u20B9' + p.totalNet + ')')
             : '0% Discount (1st Time Customer)';
+          var monthlyTag = p.monthlyOrderCount > 0
+            ? (' &bull; <span style="color:#0B9B2E;font-weight:800;">' + p.monthlyOrderCount + ' Monthly Order(s) &gt;\u20B92,000</span>')
+            : ' &bull; <span>0 Monthly Orders &gt;\u20B92,000</span>';
 
           return '<div class="loyalty-result-card' + p.cardClass + '">' +
             '<div style="min-width:220px;flex:1;">' +
@@ -2066,7 +2289,7 @@
                 '<span class="font-mono-code" style="font-size:12px;color:#475569;">' + (p.mobile || 'No Phone') + '</span>' +
                 '<span class="font-mono-code" style="font-size:11px;background:#E2E8F0;padding:2px 8px;border-radius:999px;font-weight:700;">IDs: ' + p.ids.join(', ') + '</span>' +
               '</div>' +
-              '<div style="font-size:12px;color:#475569;margin-top:6px;">Visits: <strong>' + p.visits + '</strong> &bull; Total Spend: <strong>\u20B9' + p.totalNet + '</strong> &bull; Last Visit: <strong>' + fmtDate(p.lastDate) + '</strong></div>' +
+              '<div style="font-size:12px;color:#475569;margin-top:6px;">Visits: <strong>' + p.visits + '</strong> &bull; Total Spend: <strong>\u20B9' + p.totalNet + '</strong>' + monthlyTag + ' &bull; Last Visit: <strong>' + fmtDate(p.lastDate) + '</strong></div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">' +
               '<div style="text-align:right;">' +
@@ -2074,7 +2297,7 @@
                   '<span class="' + p.starClass + '">' + p.starSymbol + '</span>' +
                   '<span style="font-size:13px;font-weight:800;">' + p.starLabel + '</span>' +
                 '</div>' +
-                '<div style="font-size:12px;font-weight:800;color:' + (p.recommendedDiscountPct === 10 ? '#B45309' : (p.recommendedDiscountPct === 5 ? '#334155' : '#64748B')) + ';margin-top:3px;">' + discText + '</div>' +
+                '<div style="font-size:12px;font-weight:800;color:' + p.discColor + ';margin-top:3px;">' + discText + '</div>' +
               '</div>' +
               '<button type="button" class="btn btn-teal" data-loyalty-apply-mobile="' + p.mobile + '" data-loyalty-disc="' + p.recommendedDiscountPct + '" style="padding:8px 12px;font-size:12px;">Use in Entry</button>' +
             '</div>' +
@@ -2227,8 +2450,8 @@
         '</div>';
       }
 
-      // Build a real, non-blank PDF file (valid %PDF-1.4 binary) directly in browser memory so every case & item is embedded
-      function createRealPdfBlob(titleText, subtitleText, summaryLine, alertsList, ledgerRecords) {
+      // Multi-page PDF builder (A4 595x842 pt) with real page breaks, clean spacing, section headers & dividers
+      function buildMultiPagePdfBlob(reportTitle, subtitleLine, summaryLine, sectionBuilders) {
         function pdfEscape(str) {
           return String(str || '')
             .replace(/[\u20B9]/g, 'Rs.')
@@ -2260,65 +2483,110 @@
           return lines.length ? lines : [''];
         }
 
-        var contentLines = [];
-        var y = 790;
+        var pages = [];
+        var curLines = [];
+        var y = 785;
+        var marginX = 42;
+        var pageWidth = 595;
+        var pageHeight = 842;
+        var bottomLimit = 56;
 
-        function addHeading(txt, r, g, b) {
-          if (y < 70) { contentLines.push('ET'); y = 790; }
-          contentLines.push('BT /F2 12 Tf ' + r + ' ' + g + ' ' + b + ' rg 40 ' + y + ' Td (' + pdfEscape(txt) + ') Tj ET');
-          y -= 18;
-        }
+        function startNewPage(isFirst) {
+          if (!isFirst) {
+            pages.push(curLines.join('\n'));
+          }
+          curLines = [];
+          // Split brand top bar (green left, red right)
+          curLines.push('0.04 0.61 0.18 rg 0 ' + (pageHeight - 6) + ' ' + (pageWidth / 2) + ' 6 re f');
+          curLines.push('0.95 0.11 0.07 rg ' + (pageWidth / 2) + ' ' + (pageHeight - 6) + ' ' + (pageWidth / 2) + ' 6 re f');
+          y = pageHeight - 36;
 
-        function addBody(txt, bold, indent, r, g, b) {
-          var font = bold ? '/F2' : '/F1';
-          var size = bold ? 10 : 9.5;
-          var x = 40 + (indent || 0);
-          var maxC = Math.floor((515 - (indent || 0)) / 5.2);
-          var wrapped = wrapLine(txt, maxC);
-          for (var i = 0; i < wrapped.length; i++) {
-            if (y < 55) {
-              y = 790;
-            }
-            contentLines.push('BT ' + font + ' ' + size + ' Tf ' + (r || 0.06) + ' ' + (g || 0.09) + ' ' + (b || 0.16) + ' rg ' + x + ' ' + y + ' Td (' + pdfEscape(wrapped[i]) + ') Tj ET');
-            y -= 13;
+          if (isFirst) {
+            curLines.push('BT /F2 14 Tf 0.04 0.61 0.18 rg ' + marginX + ' ' + y + ' Td (' + pdfEscape(reportTitle) + ') Tj ET');
+            y -= 16;
+            curLines.push('BT /F1 9 Tf 0.30 0.36 0.45 rg ' + marginX + ' ' + y + ' Td (' + pdfEscape(subtitleLine) + ') Tj ET');
+            y -= 15;
+            // Summary highlight box
+            curLines.push('0.93 0.99 0.96 rg ' + marginX + ' ' + (y - 14) + ' ' + (pageWidth - marginX * 2) + ' 22 re f');
+            curLines.push('0.04 0.61 0.18 RG 0.8 w ' + marginX + ' ' + (y - 14) + ' ' + (pageWidth - marginX * 2) + ' 22 re S');
+            curLines.push('BT /F2 9.5 Tf 0.02 0.37 0.27 rg ' + (marginX + 8) + ' ' + (y - 6) + ' Td (' + pdfEscape(summaryLine) + ') Tj ET');
+            y -= 30;
+          } else {
+            curLines.push('BT /F2 10 Tf 0.30 0.36 0.45 rg ' + marginX + ' ' + y + ' Td (' + pdfEscape(reportTitle + ' (Continued)') + ') Tj ET');
+            y -= 10;
+            curLines.push('0.80 0.84 0.88 RG 0.6 w ' + marginX + ' ' + y + ' m ' + (pageWidth - marginX) + ' ' + y + ' l S');
+            y -= 16;
           }
         }
 
-        addHeading(titleText, 0.04, 0.61, 0.18);
-        addBody(subtitleText, false, 0, 0.3, 0.36, 0.45);
-        addBody(summaryLine, true, 0, 0.04, 0.61, 0.18);
-        y -= 8;
-
-        addHeading('RED REFILL ALERTS (' + alertsList.length + ')', 0.95, 0.11, 0.07);
-        if (!alertsList.length) {
-          addBody('No refills due today.', false, 8, 0.3, 0.36, 0.45);
-        } else {
-          for (var a = 0; a < alertsList.length; a++) {
-            var al = alertsList[a];
-            addBody('[' + al.customerId + '] ' + al.name + ' (' + al.mobile + ') - ' + al.itemName + ' (' + al.qty + ' tabs, ' + al.freq + ') | Ends ' + fmtDate(al.endDate), true, 8, 0.72, 0.11, 0.11);
+        function ensureSpace(neededHeight) {
+          if (y - neededHeight < bottomLimit) {
+            startNewPage(false);
           }
         }
-        y -= 8;
 
-        addHeading('DAILY CUSTOMER LEDGER (' + ledgerRecords.length + ' CASES)', 0.06, 0.09, 0.16);
-        for (var i = 0; i < ledgerRecords.length; i++) {
-          var rec = ledgerRecords[i];
-          var medSummary = (rec.items || []).map(function (it) {
-            return it.name + ' (x' + it.qty + ', ' + it.freq + ')';
-          }).join(', ');
-          addBody((i + 1) + '. ID: ' + rec.id + ' | Date: ' + fmtDate(rec.date) + ' | ' + rec.name + ' (' + rec.mobile + ') | ' + rec.payment + ' | Paid: Rs.' + rec.net + (rec.discountAmount > 0 ? ' | Disc: Rs.' + rec.discountAmount : ''), true, 6, 0.06, 0.09, 0.16);
-          addBody('Tablets/Items: ' + (medSummary || 'None'), false, 18, 0.25, 0.3, 0.38);
-          y -= 4;
+        function addSectionHeader(title, r, g, b, bgR, bgG, bgB) {
+          ensureSpace(28);
+          curLines.push((bgR !== undefined ? (bgR + ' ' + bgG + ' ' + bgB + ' rg ') : '0.95 0.96 0.98 rg ') + marginX + ' ' + (y - 13) + ' ' + (pageWidth - marginX * 2) + ' 20 re f');
+          curLines.push('BT /F2 10.5 Tf ' + r + ' ' + g + ' ' + b + ' rg ' + (marginX + 8) + ' ' + (y - 6) + ' Td (' + pdfEscape(title) + ') Tj ET');
+          y -= 24;
         }
 
-        var streamBody = contentLines.join('\n');
+        function addRowCard(primaryLine, secondaryLine, r1, g1, b1, shadeRow) {
+          var pLines = wrapLine(primaryLine, 94);
+          var sLines = secondaryLine ? wrapLine(secondaryLine, 98) : [];
+          var blockHeight = (pLines.length * 13.5) + (sLines.length * 12.5) + 10;
+          ensureSpace(blockHeight);
+
+          if (shadeRow) {
+            curLines.push('0.98 0.99 1.0 rg ' + marginX + ' ' + (y - blockHeight + 8) + ' ' + (pageWidth - marginX * 2) + ' ' + (blockHeight - 2) + ' re f');
+          }
+          curLines.push('0.89 0.91 0.94 RG 0.5 w ' + marginX + ' ' + (y - blockHeight + 8) + ' m ' + (pageWidth - marginX) + ' ' + (y - blockHeight + 8) + ' l S');
+
+          for (var i = 0; i < pLines.length; i++) {
+            curLines.push('BT /F2 9.5 Tf ' + (r1 || 0.06) + ' ' + (g1 || 0.09) + ' ' + (b1 || 0.16) + ' rg ' + (marginX + 6) + ' ' + y + ' Td (' + pdfEscape(pLines[i]) + ') Tj ET');
+            y -= 13.5;
+          }
+          for (var j = 0; j < sLines.length; j++) {
+            curLines.push('BT /F1 9 Tf 0.25 0.30 0.38 rg ' + (marginX + 14) + ' ' + y + ' Td (' + pdfEscape(sLines[j]) + ') Tj ET');
+            y -= 12.5;
+          }
+          y -= 6;
+        }
+
+        startNewPage(true);
+        var api = {
+          addSectionHeader: addSectionHeader,
+          addRowCard: addRowCard,
+          addSpace: function (px) { y -= (px || 8); }
+        };
+        sectionBuilders(api);
+        pages.push(curLines.join('\n'));
+
+        // Build valid multi-page PDF objects
+        // Object 1: Catalog, Object 2: Pages, Object 3: Font F1, Object 4: Font F2
         var objects = [];
+        var pageObjIds = [];
+        var nextObjId = 5;
+        var pageContentPairs = [];
+
+        for (var p = 0; p < pages.length; p++) {
+          var pageId = nextObjId++;
+          var contentId = nextObjId++;
+          pageObjIds.push(pageId);
+          pageContentPairs.push({ pageId: pageId, contentId: contentId, stream: pages[p] });
+        }
+
         objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-        objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
-        objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n');
-        objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
-        objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
-        objects.push('6 0 obj\n<< /Length ' + streamBody.length + ' >>\nstream\n' + streamBody + '\nendstream\nendobj\n');
+        objects.push('2 0 obj\n<< /Type /Pages /Kids [' + pageObjIds.map(function (id) { return id + ' 0 R'; }).join(' ') + '] /Count ' + pageObjIds.length + ' >>\nendobj\n');
+        objects.push('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
+        objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
+
+        for (var idx = 0; idx < pageContentPairs.length; idx++) {
+          var pair = pageContentPairs[idx];
+          objects.push(pair.pageId + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageWidth + ' ' + pageHeight + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + pair.contentId + ' 0 R >>\nendobj\n');
+          objects.push(pair.contentId + ' 0 obj\n<< /Length ' + pair.stream.length + ' >>\nstream\n' + pair.stream + '\nendstream\nendobj\n');
+        }
 
         var pdfParts = ['%PDF-1.4\n'];
         var offsets = [0];
@@ -2340,135 +2608,104 @@
         return new Blob(pdfParts.concat(xrefLines).concat([trailer]), { type: 'application/pdf' });
       }
 
-      function createMonthlyPdfBlob(d) {
-        function pdfEscape(str) {
-          return String(str || '')
-            .replace(/[\u20B9]/g, 'Rs.')
-            .replace(/[\u2014\u2013]/g, '-')
-            .replace(/[\u2022]/g, '*')
-            .replace(/[\u00B7]/g, '-')
-            .replace(/[^\x20-\x7E]/g, ' ')
-            .replace(/\\/g, '\\')
-            .replace(/\(/g, '\\(')
-            .replace(/\)/g, '\\)');
-        }
-
-        function wrapLine(text, maxChars) {
-          var words = String(text || '').split(/\s+/);
-          var lines = [];
-          var cur = '';
-          for (var i = 0; i < words.length; i++) {
-            var w = words[i];
-            if (!cur) {
-              cur = w;
-            } else if ((cur + ' ' + w).length <= maxChars) {
-              cur += ' ' + w;
-            } else {
-              lines.push(cur);
-              cur = w;
+      function createRealPdfBlob(titleText, subtitleText, summaryLine, alertsList, ledgerRecords) {
+        return buildMultiPagePdfBlob(titleText, subtitleText, summaryLine, function (api) {
+          api.addSectionHeader('RED REFILL ALERTS (' + alertsList.length + ')', 0.72, 0.11, 0.11, 1.0, 0.95, 0.95);
+          if (!alertsList.length) {
+            api.addRowCard('No refills due today.', '', 0.3, 0.36, 0.45, false);
+          } else {
+            for (var a = 0; a < alertsList.length; a++) {
+              var al = alertsList[a];
+              api.addRowCard(
+                '[' + al.customerId + '] ' + al.name + ' (' + (al.mobile || 'No Phone') + ')  |  Ends: ' + fmtDate(al.endDate),
+                'Item: ' + al.itemName + '  -  Qty: ' + al.qty + ' tabs  -  Dosage: ' + al.freq,
+                0.72, 0.11, 0.11, a % 2 === 1
+              );
             }
           }
-          if (cur) lines.push(cur);
-          return lines.length ? lines : [''];
-        }
+          api.addSpace(10);
 
-        var contentLines = [];
-        var y = 790;
-
-        function addHeading(txt, r, g, b) {
-          if (y < 70) { y = 790; }
-          contentLines.push('BT /F2 12 Tf ' + r + ' ' + g + ' ' + b + ' rg 40 ' + y + ' Td (' + pdfEscape(txt) + ') Tj ET');
-          y -= 18;
-        }
-
-        function addBody(txt, bold, indent, r, g, b) {
-          var font = bold ? '/F2' : '/F1';
-          var size = bold ? 10 : 9.5;
-          var x = 40 + (indent || 0);
-          var maxC = Math.floor((515 - (indent || 0)) / 5.2);
-          var wrapped = wrapLine(txt, maxC);
-          for (var i = 0; i < wrapped.length; i++) {
-            if (y < 55) { y = 790; }
-            contentLines.push('BT ' + font + ' ' + size + ' Tf ' + (r || 0.06) + ' ' + (g || 0.09) + ' ' + (b || 0.16) + ' rg ' + x + ' ' + y + ' Td (' + pdfEscape(wrapped[i]) + ') Tj ET');
-            y -= 13;
+          api.addSectionHeader('DAILY CUSTOMER LEDGER (' + ledgerRecords.length + ' CASES)', 0.02, 0.37, 0.27, 0.93, 0.99, 0.96);
+          for (var i = 0; i < ledgerRecords.length; i++) {
+            var rec = ledgerRecords[i];
+            var medSummary = (rec.items || []).map(function (it) {
+              return it.name + ' (x' + it.qty + ', ' + it.freq + ')';
+            }).join(', ');
+            api.addRowCard(
+              (i + 1) + '. ID: ' + rec.id + '  |  Date: ' + fmtDate(rec.date) + '  |  ' + rec.name + ' (' + (rec.mobile || 'No Phone') + ')  |  ' + rec.payment + '  |  Paid: Rs.' + rec.net + (rec.discountAmount > 0 ? ' (Disc: Rs.' + rec.discountAmount + ')' : ''),
+              'Tablets / Items: ' + (medSummary || 'None'),
+              0.06, 0.09, 0.16, i % 2 === 1
+            );
           }
-        }
+        });
+      }
 
-        addHeading('MED ASIA PHARMACY - LAST MONTH EXPORT REPORT', 0.04, 0.61, 0.18);
-        addBody('1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 | Ph: 090428 69392', false, 0, 0.3, 0.36, 0.45);
-        addBody('Period: ' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + ' | Overall Pharmacy Sales: Rs.' + d.totalSales + ' | Discounts: Rs.' + d.totalDiscounts + ' | Bills: ' + d.rangeRecords.length + ' | Total Tabs: ' + d.totalTabletsCount, true, 0, 0.04, 0.61, 0.18);
-        y -= 8;
+      function createMonthlyPdfBlob(d) {
+        return buildMultiPagePdfBlob(
+          'MED ASIA PHARMACY - LAST MONTH EXPORT REPORT',
+          '1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 | Ph: 090428 69392',
+          'Period: ' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + ' | Sales: Rs.' + d.totalSales + ' | Discounts: Rs.' + d.totalDiscounts + ' | Bills: ' + d.rangeRecords.length + ' | Tabs: ' + d.totalTabletsCount,
+          function (api) {
+            api.addSectionHeader('1. MOST TABLETS BOUGHT & COUNTS (' + d.topTablets.length + ' ITEMS)', 0.05, 0.46, 0.43, 0.94, 0.99, 0.98);
+            if (!d.topTablets.length) {
+              api.addRowCard('No tablets sold in selected dates.', '', 0.3, 0.36, 0.45, false);
+            } else {
+              for (var t = 0; t < d.topTablets.length; t++) {
+                var item = d.topTablets[t];
+                api.addRowCard(
+                  (t + 1) + '. ' + item.name + '  -  Total Qty Bought: ' + item.qty + ' tabs',
+                  'Bills Count: ' + item.orders + '  |  Dosage: ' + item.freq,
+                  0.06, 0.09, 0.16, t % 2 === 1
+                );
+              }
+            }
+            api.addSpace(10);
 
-        addHeading('1. MOST TABLETS BOUGHT & COUNTS (' + d.topTablets.length + ' ITEMS)', 0.06, 0.45, 0.43);
-        if (!d.topTablets.length) {
-          addBody('No tablets sold in selected dates.', false, 8, 0.3, 0.36, 0.45);
-        } else {
-          for (var t = 0; t < d.topTablets.length; t++) {
-            var item = d.topTablets[t];
-            addBody((t + 1) + '. ' + item.name + ' - Total Qty Bought: ' + item.qty + ' | Bills: ' + item.orders, true, 6, 0.06, 0.09, 0.16);
+            api.addSectionHeader('2. MONTHLY ORDER CUSTOMERS (' + d.monthlyCustomers.length + ')', 0.22, 0.19, 0.64, 0.93, 0.94, 1.0);
+            if (!d.monthlyCustomers.length) {
+              api.addRowCard('No Monthly Order customers in selected dates.', '', 0.3, 0.36, 0.45, false);
+            } else {
+              for (var m = 0; m < d.monthlyCustomers.length; m++) {
+                var mc = d.monthlyCustomers[m];
+                api.addRowCard(
+                  (m + 1) + '. ' + mc.name + ' (' + (mc.mobile || 'No Phone') + ')  -  Total Spent: Rs.' + mc.totalSpent,
+                  'Visits: ' + mc.visits + '  |  Last Visit: ' + fmtDate(mc.lastDate),
+                  0.06, 0.09, 0.16, m % 2 === 1
+                );
+              }
+            }
+            api.addSpace(10);
+
+            api.addSectionHeader('3. REGULAR CUSTOMERS (' + d.regularCustomers.length + ')', 0.04, 0.5, 0.2, 0.93, 0.99, 0.96);
+            if (!d.regularCustomers.length) {
+              api.addRowCard('No Regular customers in selected dates.', '', 0.3, 0.36, 0.45, false);
+            } else {
+              for (var r = 0; r < d.regularCustomers.length; r++) {
+                var rc = d.regularCustomers[r];
+                api.addRowCard(
+                  (r + 1) + '. ' + rc.name + ' (' + (rc.mobile || 'No Phone') + ')  -  Total Spent: Rs.' + rc.totalSpent,
+                  'Visits: ' + rc.visits + '  |  Last Visit: ' + fmtDate(rc.lastDate),
+                  0.06, 0.09, 0.16, r % 2 === 1
+                );
+              }
+            }
+            api.addSpace(10);
+
+            api.addSectionHeader('4. ONE-TIME CUSTOMERS (' + d.oneTimeCustomers.length + ')', 0.28, 0.33, 0.41, 0.95, 0.96, 0.98);
+            if (!d.oneTimeCustomers.length) {
+              api.addRowCard('No One-Time customers in selected dates.', '', 0.3, 0.36, 0.45, false);
+            } else {
+              for (var oIdx = 0; oIdx < d.oneTimeCustomers.length; oIdx++) {
+                var oc = d.oneTimeCustomers[oIdx];
+                api.addRowCard(
+                  (oIdx + 1) + '. ' + oc.name + ' (' + (oc.mobile || 'No Phone') + ')  -  Total Spent: Rs.' + oc.totalSpent,
+                  'Visits: ' + oc.visits + '  |  Last Visit: ' + fmtDate(oc.lastDate),
+                  0.06, 0.09, 0.16, oIdx % 2 === 1
+                );
+              }
+            }
           }
-        }
-        y -= 8;
-
-        addHeading('2. MONTHLY ORDER CUSTOMERS (' + d.monthlyCustomers.length + ')', 0.22, 0.19, 0.64);
-        if (!d.monthlyCustomers.length) {
-          addBody('No Monthly Order customers in selected dates.', false, 8, 0.3, 0.36, 0.45);
-        } else {
-          for (var m = 0; m < d.monthlyCustomers.length; m++) {
-            var mc = d.monthlyCustomers[m];
-            addBody('- ' + mc.name + ' (' + mc.mobile + ') | Visits: ' + mc.visits + ' | Total Spent: Rs.' + mc.totalSpent, true, 6, 0.06, 0.09, 0.16);
-          }
-        }
-        y -= 8;
-
-        addHeading('3. REGULAR CUSTOMERS (' + d.regularCustomers.length + ')', 0.04, 0.5, 0.2);
-        if (!d.regularCustomers.length) {
-          addBody('No Regular customers in selected dates.', false, 8, 0.3, 0.36, 0.45);
-        } else {
-          for (var r = 0; r < d.regularCustomers.length; r++) {
-            var rc = d.regularCustomers[r];
-            addBody('- ' + rc.name + ' (' + rc.mobile + ') | Visits: ' + rc.visits + ' | Total Spent: Rs.' + rc.totalSpent, true, 6, 0.06, 0.09, 0.16);
-          }
-        }
-        y -= 8;
-
-        addHeading('4. ONE-TIME CUSTOMERS (' + d.oneTimeCustomers.length + ')', 0.28, 0.33, 0.41);
-        if (!d.oneTimeCustomers.length) {
-          addBody('No One-Time customers in selected dates.', false, 8, 0.3, 0.36, 0.45);
-        } else {
-          for (var oIdx = 0; oIdx < d.oneTimeCustomers.length; oIdx++) {
-            var oc = d.oneTimeCustomers[oIdx];
-            addBody('- ' + oc.name + ' (' + oc.mobile + ') | Visits: ' + oc.visits + ' | Total Spent: Rs.' + oc.totalSpent, true, 6, 0.06, 0.09, 0.16);
-          }
-        }
-
-        var streamBody = contentLines.join('\n');
-        var objects = [];
-        objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-        objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
-        objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n');
-        objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
-        objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
-        objects.push('6 0 obj\n<< /Length ' + streamBody.length + ' >>\nstream\n' + streamBody + '\nendstream\nendobj\n');
-
-        var pdfParts = ['%PDF-1.4\n'];
-        var offsets = [0];
-        var currentOffset = ('%PDF-1.4\n').length;
-        for (var o = 0; o < objects.length; o++) {
-          offsets.push(currentOffset);
-          pdfParts.push(objects[o]);
-          currentOffset += objects[o].length;
-        }
-
-        var xrefStart = currentOffset;
-        var xrefLines = ['xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n'];
-        for (var k = 1; k < offsets.length; k++) {
-          var offStr = String(offsets[k]);
-          while (offStr.length < 10) offStr = '0' + offStr;
-          xrefLines.push(offStr + ' 00000 n \n');
-        }
-        var trailer = 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF';
-        return new Blob(pdfParts.concat(xrefLines).concat([trailer]), { type: 'application/pdf' });
+        );
       }
 
       function generateAndDownloadPdf(htmlContent, filename, onDone, customBlob) {
@@ -2527,6 +2764,16 @@
       }
 
       document.addEventListener('click', function (e) {
+        var waAlertLink = e.target.closest('[data-wa-alert-key]');
+        if (waAlertLink) {
+          var aKey = waAlertLink.getAttribute('data-wa-alert-key');
+          setTimeout(function () {
+            markAlertRefillSent(aKey);
+            showToast('WhatsApp refill sent — turned off this red refill alert automatically.');
+          }, 150);
+          return;
+        }
+
         var digitBtn = e.target.closest('[data-pin-digit]');
         if (digitBtn) {
           if (enteredPin.length < 4) {
@@ -2691,16 +2938,19 @@
         ocrExtractedBatch.forEach(function (b) {
           var d = b.date || REFERENCE_TODAY;
           var newId = getNextId(d);
+          var gAmt = Number(b.gross) || 0;
+          var dAmt = Number(b.discountAmount) || 0;
+          var nAmt = typeof b.net === 'number' && b.net > 0 ? Number(b.net) : Math.max(0, gAmt - dAmt);
           records.unshift({
             id: newId,
             date: d,
             name: (b.name || 'PATIENT').toUpperCase(),
             mobile: (b.mobile || '').replace(/\D/g, ''),
             payment: b.payment || 'CASH',
-            gross: Number(b.gross) || 0,
-            discountAmount: 0,
-            discountDisplay: '\u20B90',
-            net: Number(b.gross) || 0,
+            gross: gAmt || nAmt,
+            discountAmount: dAmt,
+            discountDisplay: dAmt > 0 ? ('\u20B9' + dAmt) : '\u20B90',
+            net: nAmt,
             items: b.items || []
           });
         });
@@ -2736,8 +2986,11 @@
           var found = records.find(function (r) { return r.mobile === clean; });
           if (found) {
             document.getElementById('entry-name').value = found.name;
+            if (document.getElementById('entry-gender')) {
+              document.getElementById('entry-gender').value = (found.gender === 'MR' || found.gender === 'MS') ? found.gender : 'AUTO';
+            }
             document.getElementById('entry-payment').value = found.payment || 'CASH';
-            showToast('Returning patient found: ' + found.name);
+            showToast('Returning patient found: ' + formatSalutedCustomerName(found.name, found.gender));
           }
         }
       });
