@@ -324,7 +324,17 @@
     .bill-box { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 14px; padding: 16px; margin-top: 16px; }
     .net-display { padding: 9px 12px; border-radius: 10px; background: #0B9B2E; color: #FFFFFF; font-size: 18px; font-weight: 800; }
     .alert-banner { background: #DC2626; color: #FFFFFF; border-radius: 16px; padding: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-    .alert-card-item { background: #FEF2F2; border: 2px solid #F31D11; border-radius: 14px; padding: 16px; }
+    .alert-card-item { background: #FEF2F2; border: 2px solid #F31D11; border-radius: 14px; padding: 16px; transition: background-color 0.2s ease, border-color 0.2s ease; }
+    .alert-card-item.seen-green { background: #ECFDF5; border-color: #10B981; }
+    .alert-card-item.seen-green .alert-due-label { color: #047857 !important; }
+    .alert-card-item.seen-green .alert-due-badge { background: #0B9B2E !important; }
+    .alert-check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(15,23,42,0.14); font-size: 12px; font-weight: 800; }
+    .seen-checkbox-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: #065F46; user-select: none; }
+    .seen-checkbox-label input[type="checkbox"] { width: 15px; height: 15px; accent-color: #0B9B2E; cursor: pointer; }
+    .wa-auto-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #F1F5F9; border: 1px solid #CBD5E1; color: #475569; font-size: 11px; font-weight: 800; user-select: none; cursor: not-allowed; }
+    .wa-auto-status.sent { background: #DCFCE7; border-color: #86EFAC; color: #166534; }
+    .wa-auto-box { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid #94A3B8; background: #FFFFFF; font-size: 11px; line-height: 1; }
+    .wa-auto-status.sent .wa-auto-box { border-color: #16A34A; background: #16A34A; color: #FFFFFF; }
     .ledger-item { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
     .med-chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
     .med-chip { padding: 8px 10px; border-radius: 10px; border: 1px solid #E2E8F0; background: #F8FAFC; font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -431,6 +441,13 @@
           <button type="button" id="btn-save-exit-top" class="btn btn-primary">
             &#128190; Save &amp; Exit
           </button>
+          <button type="button" id="btn-json-backup" class="btn btn-secondary" title="Download JSON Backup File">
+            &#11015; JSON Backup
+          </button>
+          <button type="button" id="btn-json-restore" class="btn btn-secondary" title="Restore from JSON Backup File">
+            &#11014; JSON Restore
+          </button>
+          <input type="file" id="json-restore-file-input" accept=".json,application/json" class="hidden" />
         </div>
       </div>
 
@@ -443,8 +460,7 @@
           <button type="button" id="nav-btn-ledger" data-action="view" data-view="ledger" class="nav-pill">03 &bull; Daily Ledger</button>
           <button type="button" id="nav-btn-loyalty" data-action="view" data-view="loyalty" class="nav-pill">04 &bull; LOYALTY BONUS</button>
           <button type="button" id="nav-btn-customers" data-action="view" data-view="customers" class="nav-pill">05 &bull; Customer Categories</button>
-          <button type="button" id="nav-btn-extract" data-action="open-hub" class="nav-pill">06 &bull; Daily Entry Extract</button>
-          <button type="button" id="nav-btn-monthly" data-action="view" data-view="monthly" class="nav-pill">07 &bull; Last Month Export</button>
+          <button type="button" id="nav-btn-monthly" data-action="view" data-view="monthly" class="nav-pill">07 &bull; Export Summary</button>
           <button type="button" id="nav-btn-topsold" data-action="view" data-view="topsold" class="nav-pill">08 &bull; Most Sold Tablets</button>
         </div>
       </div>
@@ -543,28 +559,16 @@
             <div class="bento-foot" style="color:#0369A1;"><span>Browse Customer Profiles</span><span>&rarr;</span></div>
           </button>
 
-          <button type="button" data-action="open-hub" class="bento-btn dark-card">
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div class="bento-num">06</div>
-                <span style="font-size:11px;font-weight:800;background:rgba(16,185,129,0.2);color:#6EE7B7;padding:4px 12px;border-radius:999px;">PDF Extract + Email Attachment</span>
-              </div>
-              <div class="bento-title">6. Daily Entry Extract</div>
-              <div class="bento-desc">Saves locally, downloads the formatted A4 PDF report, and opens your email app with the PDF ready for medasiapc@gmail.com.</div>
-            </div>
-            <div class="bento-foot"><span>Open Daily Entry Extract</span><span>&rarr;</span></div>
-          </button>
-
           <button type="button" data-action="view" data-view="monthly" class="bento-btn">
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <div class="bento-num" style="background:#FEF3C7;color:#B45309;">07</div>
                 <span style="font-size:11px;font-weight:800;background:#FFFBEB;color:#92400E;padding:4px 10px;border-radius:999px;border:1px solid #FDE68A;">Date Range Analytics</span>
               </div>
-              <div class="bento-title">7. Last Month Export</div>
+              <div class="bento-title">7. Export Summary</div>
               <div class="bento-desc">Filter any date range to export overall pharmacy sales, top tablets bought &amp; counts, Monthly, Regular &amp; One-Time customer reports.</div>
             </div>
-            <div class="bento-foot" style="color:#B45309;"><span>Open Last Month Export</span><span>&rarr;</span></div>
+            <div class="bento-foot" style="color:#B45309;"><span>Open Export Summary</span><span>&rarr;</span></div>
           </button>
 
           <button type="button" data-action="view" data-view="topsold" class="bento-btn">
@@ -863,7 +867,7 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
             <div>
               <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#B45309;">06 &bull; Monthly Analytics &amp; Export</div>
-              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Last Month Export &amp; Pharmacy Summary</h2>
+              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Export Summary &amp; Pharmacy Summary</h2>
               <p style="margin:4px 0 0;font-size:13px;color:#475569;">Select start and end dates to calculate overall pharmacy sales, top tablets bought &amp; counts, Monthly Customers, and Regular Customers.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1871,6 +1875,37 @@
         switchView('ledger');
       }
 
+      var SEEN_ALERTS_KEY = 'med_asia_seen_refill_alerts_master';
+
+      function getSeenAlertsMap() {
+        try {
+          var raw = localStorage.getItem(SEEN_ALERTS_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        } catch (err) {}
+        return {};
+      }
+
+      function saveSeenAlertsMap(mapObj) {
+        try {
+          localStorage.setItem(SEEN_ALERTS_KEY, JSON.stringify(mapObj || {}));
+        } catch (err) {}
+      }
+
+      function toggleAlertSeen(alertKey, isSeen) {
+        if (!alertKey) return;
+        var mapObj = getSeenAlertsMap();
+        if (isSeen) {
+          mapObj[alertKey] = true;
+        } else {
+          delete mapObj[alertKey];
+        }
+        saveSeenAlertsMap(mapObj);
+        renderAll();
+      }
+
       function getDismissedAlertsMap() {
         try {
           var raw = localStorage.getItem(DISMISSED_ALERTS_KEY);
@@ -1974,10 +2009,15 @@
               list.push({
                 alertKey: alertKey,
                 customerId: r.id, name: r.name, gender: r.gender || '', mobile: r.mobile, billDate: r.date,
-                itemName: it.name, qty: it.qty, freq: it.freq, endDate: endIso, remaining: rem
+                itemName: it.name, qty: Number(it.qty) || 1, freq: it.freq, endDate: endIso, remaining: rem
               });
             }
           });
+        });
+        list.sort(function (a, b) {
+          if (b.qty !== a.qty) return b.qty - a.qty;
+          if (a.remaining !== b.remaining) return a.remaining - b.remaining;
+          return String(a.itemName).localeCompare(String(b.itemName));
         });
         return list;
       }
@@ -2024,24 +2064,36 @@
         document.getElementById('menu-total-sales').textContent = '\u20B9' + allTimeSales;
         document.getElementById('menu-ledger-count').textContent = records.length + ' Bills';
 
-        // Alerts render
+        // Alerts render (sorted by tablet qty descending; includes 'seen' green toggle & read-only WhatsApp tick)
         var alertsBox = document.getElementById('alerts-list-container');
+        var seenMap = getSeenAlertsMap();
         if (!alerts.length) {
           alertsBox.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#64748B;">No tablets due for refill today.</div>';
         } else {
           alertsBox.innerHTML = alerts.map(function (a) {
+            var isSeen = Boolean(seenMap[a.alertKey]);
             var tag = a.remaining < 0 ? 'OVERDUE BY ' + Math.abs(a.remaining) + ' DAY(S)' : (a.remaining === 0 ? 'FINISHING TODAY' : 'FINISHING TOMORROW');
             var salutedName = formatSalutedCustomerName(a.name, a.gender);
             var msg = encodeURIComponent('Hello ' + salutedName + ', from Med ASIA Pharmacy (Mogappair). Your ' + a.itemName + ' (' + a.freq + ') from bill ' + a.customerId + ' is finishing. Do you want a refill?');
-            return '<div class="alert-card-item">' +
+            return '<div class="alert-card-item' + (isSeen ? ' seen-green' : '') + '">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-                '<span style="background:#F31D11;color:#FFF;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;">' + tag + '</span>' +
+                '<span class="alert-due-badge" style="background:#F31D11;color:#FFF;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;">' + tag + '</span>' +
                 '<span class="font-mono-code" style="font-size:12px;font-weight:800;">' + a.customerId + '</span>' +
               '</div>' +
               '<div style="font-size:16px;font-weight:800;">' + a.name + ' &bull; <span class="font-mono-code" style="font-size:13px;">' + a.mobile + '</span></div>' +
-              '<div style="font-size:13px;font-weight:800;color:#B91C1C;margin-top:4px;">' + a.itemName + ' (' + a.qty + ' tabs &bull; ' + a.freq + ')</div>' +
+              '<div class="alert-due-label" style="font-size:13px;font-weight:800;color:#B91C1C;margin-top:4px;">' + a.itemName + ' (' + a.qty + ' tabs &bull; ' + a.freq + ')</div>' +
               '<div style="font-size:12px;color:#475569;margin-top:4px;">Ends: <strong>' + fmtDate(a.endDate) + '</strong></div>' +
-              '<div style="margin-top:12px;padding-top:10px;border-top:1px solid #FECACA;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<div class="alert-check-row">' +
+                '<label class="seen-checkbox-label">' +
+                  '<input type="checkbox" data-seen-alert-key="' + a.alertKey + '"' + (isSeen ? ' checked' : '') + ' />' +
+                  '<span>seen</span>' +
+                '</label>' +
+                '<span class="wa-auto-status" title="Automatically ticked after sending on WhatsApp; cannot be ticked manually">' +
+                  '<span class="wa-auto-box"></span>' +
+                  '<span>&#128172; WhatsApp</span>' +
+                '</span>' +
+              '</div>' +
+              '<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(252,165,165,0.6);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
                 '<button type="button" class="btn btn-teal" data-refill-bill="' + a.customerId + '" style="padding:7px 12px;font-size:12px;">Autofill Refill Entry</button>' +
                 '<a href="https://wa.me/91' + a.mobile + '?text=' + msg + '" target="_blank" rel="noopener" data-wa-alert-key="' + a.alertKey + '" class="btn btn-primary" style="padding:7px 12px;font-size:12px;">WhatsApp Refill &rarr;</a>' +
               '</div>' +
@@ -2708,7 +2760,7 @@
 
       function createMonthlyPdfBlob(d) {
         return buildMultiPagePdfBlob(
-          'MED ASIA PHARMACY - LAST MONTH EXPORT REPORT',
+          'MED ASIA PHARMACY - EXPORT SUMMARY REPORT',
           '1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 | Ph: 090428 69392',
           'Period: ' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + ' | Sales: Rs.' + d.totalSales + ' | Discounts: Rs.' + d.totalDiscounts + ' | Bills: ' + d.rangeRecords.length + ' | Tabs: ' + d.totalTabletsCount,
           function (api) {
@@ -3068,6 +3120,14 @@
       document.getElementById('topsold-search').addEventListener('input', renderTopSoldView);
       document.getElementById('ledger-date-filter').addEventListener('change', renderAll);
 
+      document.addEventListener('change', function (e) {
+        var seenBox = e.target.closest('[data-seen-alert-key]');
+        if (seenBox) {
+          var sKey = seenBox.getAttribute('data-seen-alert-key');
+          toggleAlertSeen(sKey, seenBox.checked);
+        }
+      });
+
       document.getElementById('btn-close-hub').addEventListener('click', closeHub);
       document.getElementById('btn-done-menu').addEventListener('click', function () {
         closeHub();
@@ -3183,6 +3243,106 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+      });
+
+      function downloadJsonBackup() {
+        persistRecords();
+        var prefEmail = 'medasiapc@gmail.com';
+        try { prefEmail = localStorage.getItem(EMAIL_KEY) || 'medasiapc@gmail.com'; } catch (err) {}
+        var dismissedMap = {};
+        try { dismissedMap = JSON.parse(localStorage.getItem(DISMISSED_ALERTS_KEY) || '{}') || {}; } catch (err) {}
+        var seenMap = {};
+        try { seenMap = JSON.parse(localStorage.getItem('med_asia_seen_refill_alerts_master') || '{}') || {}; } catch (err) {}
+
+        var payload = {
+          app: 'MedASIA_Pharmacy_Tracker',
+          exportedAt: new Date().toISOString(),
+          referenceDate: REFERENCE_TODAY,
+          preferredEmail: prefEmail,
+          records: records,
+          dismissedAlerts: dismissedMap,
+          seenAlerts: seenMap
+        };
+
+        var jsonStr = JSON.stringify(payload, null, 2);
+        var blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var filename = 'MedASIA_Pharmacy_Backup_' + fmtCompact(REFERENCE_TODAY) + '.json';
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        showToast('Downloaded JSON backup to your device Downloads folder: ' + filename + ' (move to Google Drive if desired).');
+      }
+
+      function restoreFromJsonFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var parsed = JSON.parse(String(ev.target.result || ''));
+            var rawList = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.records) ? parsed.records : null);
+            if (!rawList) {
+              showToast('Invalid JSON backup file: missing records array.');
+              return;
+            }
+
+            var overwrite = false;
+            if (records.length > 0) {
+              overwrite = window.confirm(
+                'Click OK to OVERWRITE current browser records with this backup, or Cancel to MERGE by ID (keeping newer/existing entries).'
+              );
+            }
+
+            var imported = rawList.map(normalizeRecord);
+            if (overwrite) {
+              records = imported;
+            } else {
+              var mapById = {};
+              records.forEach(function (r) { mapById[r.id] = r; });
+              imported.forEach(function (r) { mapById[r.id] = r; });
+              records = Object.keys(mapById).map(function (k) { return mapById[k]; });
+            }
+
+            records.sort(function (a, b) {
+              if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+              return a.id < b.id ? 1 : -1;
+            });
+
+            if (parsed && !Array.isArray(parsed)) {
+              if (parsed.preferredEmail) {
+                try { localStorage.setItem(EMAIL_KEY, String(parsed.preferredEmail)); } catch (err) {}
+              }
+              if (parsed.dismissedAlerts && typeof parsed.dismissedAlerts === 'object') {
+                try { localStorage.setItem(DISMISSED_ALERTS_KEY, JSON.stringify(parsed.dismissedAlerts)); } catch (err) {}
+              }
+              if (parsed.seenAlerts && typeof parsed.seenAlerts === 'object') {
+                try { localStorage.setItem('med_asia_seen_refill_alerts_master', JSON.stringify(parsed.seenAlerts)); } catch (err) {}
+              }
+            }
+
+            persistRecords();
+            renderAll();
+            showToast('Restored ' + imported.length + ' record(s) from ' + file.name + '.');
+          } catch (err) {
+            showToast('Could not parse JSON file. Please select a valid backup .json file.');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      document.getElementById('btn-json-backup').addEventListener('click', downloadJsonBackup);
+      document.getElementById('btn-json-restore').addEventListener('click', function () {
+        document.getElementById('json-restore-file-input').click();
+      });
+      document.getElementById('json-restore-file-input').addEventListener('change', function () {
+        if (this.files && this.files[0]) {
+          restoreFromJsonFile(this.files[0]);
+          this.value = '';
+        }
       });
 
       document.getElementById('btn-save-exit-top').addEventListener('click', function () {
