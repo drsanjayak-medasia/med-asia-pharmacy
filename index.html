@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Med ASIA Pharmacy | Customer & Tablet Refill Tracker</title>
+  <title>Med ASIA Pharmacy &amp; Clinic | Customer & Tablet Refill Tracker</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -426,7 +426,7 @@
           <div>
             <div class="brand-title">
               <span class="brand-green">Med</span><span class="brand-red">ASIA</span>
-              <span class="pill-desk">Pharmacy Desk</span>
+              <span class="pill-desk">Pharmacy &amp; Clinic Desk</span>
             </div>
             <div class="brand-sub">HELP . QUALITY . TRUST &bull; Mogappair, Chennai</div>
           </div>
@@ -998,14 +998,25 @@
             </div>
 
             <form id="clinic-patient-form">
+              <div class="med-panel" style="margin-top:0;margin-bottom:14px;">
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0F766E;margin-bottom:10px;">1. Take Photo or Upload Image</div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+                  <button type="button" id="btn-clinic-take-photo" class="ocr-btn-solid" style="padding:8px 16px;font-size:13px;">&#128247; Take Photo</button>
+                  <button type="button" id="btn-clinic-upload-img" class="ocr-btn-outline" style="padding:8px 16px;font-size:13px;">&#128196; Upload Image</button>
+                  <button type="button" id="btn-clinic-clear-img" class="btn btn-secondary hidden" style="padding:7px 12px;font-size:12px;">Remove Image</button>
+                  <input type="file" id="clinic-camera-input" accept="image/*" capture="environment" class="hidden" />
+                  <input type="file" id="clinic-file-input" accept="image/*" class="hidden" />
+                  <img id="clinic-img-preview" class="hidden" alt="Patient preview" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #CBD5E1;" />
+                </div>
+              </div>
               <div class="grid-4">
                 <div>
-                  <label class="field-label" for="clinic-date">Visit Date</label>
-                  <input type="date" id="clinic-date" value="2026-12-15" required class="input-control font-mono-code" />
+                  <label class="field-label" for="clinic-sno">2. S.No</label>
+                  <input type="text" id="clinic-sno" readonly class="input-control font-mono-code" style="background:#F1F5F9;" value="1" />
                 </div>
                 <div>
-                  <label class="field-label" for="clinic-sno">1. S.No</label>
-                  <input type="text" id="clinic-sno" readonly class="input-control font-mono-code" style="background:#F1F5F9;" value="1" />
+                  <label class="field-label" for="clinic-date">3. Visit Date</label>
+                  <input type="date" id="clinic-date" value="2026-12-15" required class="input-control font-mono-code" />
                 </div>
                 <div>
                   <label class="field-label" for="clinic-patient-name">4. Patient Name</label>
@@ -1037,18 +1048,6 @@
                 <div style="grid-column:span 2;">
                   <label class="field-label" for="clinic-diagnosis">8. Diagnosis</label>
                   <input type="text" id="clinic-diagnosis" placeholder="e.g. Viral fever / BP review" class="input-control" />
-                </div>
-              </div>
-
-              <div class="med-panel" style="margin-top:14px;">
-                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0F766E;margin-bottom:10px;">3. Take Photo or Upload Image</div>
-                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-                  <button type="button" id="btn-clinic-take-photo" class="ocr-btn-solid" style="padding:8px 16px;font-size:13px;">&#128247; Take Photo</button>
-                  <button type="button" id="btn-clinic-upload-img" class="ocr-btn-outline" style="padding:8px 16px;font-size:13px;">&#128196; Upload Image</button>
-                  <button type="button" id="btn-clinic-clear-img" class="btn btn-secondary hidden" style="padding:7px 12px;font-size:12px;">Remove Image</button>
-                  <input type="file" id="clinic-camera-input" accept="image/*" capture="environment" class="hidden" />
-                  <input type="file" id="clinic-file-input" accept="image/*" class="hidden" />
-                  <img id="clinic-img-preview" class="hidden" alt="Patient preview" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #CBD5E1;" />
                 </div>
               </div>
 
@@ -1110,13 +1109,33 @@
 
         <!-- Clinic KPI Summary + Filter + Register Table -->
         <div class="card">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
-            <div style="font-size:16px;font-weight:800;">Clinic Patient Register</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <input type="text" id="clinic-search" placeholder="Search ID, name, mobile, doctor..." class="input-control" style="width:230px;" />
-              <select id="clinic-date-filter" class="input-control" style="width:160px;">
-                <option value="ALL">All Dates</option>
-              </select>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:16px;font-weight:800;">Clinic Patient Register</div>
+              <div style="font-size:12px;color:#64748B;">Filter by date range and export as JPEG or PDF.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="btn-clinic-export-jpeg" class="btn btn-amber">&#128247; Export as JPEG</button>
+              <button type="button" id="btn-clinic-export-pdf" class="btn btn-primary">&#8595; Export as PDF</button>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom:14px;align-items:end;">
+            <div>
+              <label class="field-label" for="clinic-from-date">From Date</label>
+              <input type="date" id="clinic-from-date" class="input-control font-mono-code" />
+            </div>
+            <div>
+              <label class="field-label" for="clinic-to-date">To Date</label>
+              <input type="date" id="clinic-to-date" class="input-control font-mono-code" />
+            </div>
+            <div>
+              <label class="field-label" for="clinic-search">Search Patient / Doctor</label>
+              <input type="text" id="clinic-search" placeholder="Search ID, name, mobile, doctor..." class="input-control" />
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="btn-clinic-apply-range" class="btn btn-dark" style="flex:1;">Apply Dates</button>
+              <button type="button" id="btn-clinic-clear-range" class="btn btn-secondary">All</button>
             </div>
           </div>
 
@@ -2371,7 +2390,7 @@
             var isSeen = Boolean(seenMap[a.alertKey]);
             var tag = a.remaining < 0 ? 'OVERDUE BY ' + Math.abs(a.remaining) + ' DAY(S)' : (a.remaining === 0 ? 'FINISHING TODAY' : 'FINISHING TOMORROW');
             var salutedName = formatSalutedCustomerName(a.name, a.gender);
-            var msg = encodeURIComponent('Hello ' + salutedName + ', from Med ASIA Pharmacy (Mogappair). Your ' + a.itemName + ' (' + a.freq + ') from bill ' + a.customerId + ' is finishing. Do you want a refill?');
+            var msg = encodeURIComponent('Hello ' + salutedName + ', from Med ASIA Pharmacy &amp; Clinic (Mogappair). Your ' + a.itemName + ' (' + a.freq + ') from bill ' + a.customerId + ' is finishing. Do you want a refill?');
             return '<div class="alert-card-item' + (isSeen ? ' seen-green' : '') + '">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
                 '<span class="alert-due-badge" style="background:#F31D11;color:#FFF;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;">' + tag + '</span>' +
@@ -3447,7 +3466,7 @@
         copyStr(email);
         var filename = 'MedASIA_Daily_Entry_Extract_' + fmtCompact(REFERENCE_TODAY) + '.pdf';
         generateAndDownloadPdf(buildPdfSheetHtml(), filename, function () {
-          var subj = encodeURIComponent('Med ASIA Pharmacy - Daily Entry Extract PDF (' + fmtDate(REFERENCE_TODAY) + ')');
+          var subj = encodeURIComponent('Med ASIA Pharmacy &amp; Clinic - Daily Entry Extract PDF (' + fmtDate(REFERENCE_TODAY) + ')');
           var body = encodeURIComponent('PDF file "' + filename + '" has been downloaded to your device. Please attach "' + filename + '" to this email.');
           setTimeout(function () {
             window.location.href = 'mailto:' + encodeURIComponent(email) + '?subject=' + subj + '&body=' + body;
@@ -3497,7 +3516,7 @@
         var filename = 'MedASIA_Monthly_Export_' + fmtCompact(d.fromIso) + '_to_' + fmtCompact(d.toIso) + '.pdf';
         var monthlyBlob = createMonthlyPdfBlob(d);
         generateAndDownloadPdf(buildMonthlyReportPdfHtml(), filename, function () {
-          var subj = encodeURIComponent('Med ASIA Pharmacy - Monthly Export Report PDF (' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + ')');
+          var subj = encodeURIComponent('Med ASIA Pharmacy &amp; Clinic - Monthly Export Report PDF (' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + ')');
           var body = encodeURIComponent('Monthly Export Report PDF "' + filename + '" (' + fmtDate(d.fromIso) + ' to ' + fmtDate(d.toIso) + ') has been downloaded to your device. Please attach "' + filename + '" to this email.');
           setTimeout(function () {
             window.location.href = 'mailto:' + encodeURIComponent(email) + '?subject=' + subj + '&body=' + body;
@@ -3793,20 +3812,7 @@
           if (snoEl) snoEl.value = String(clinicRecords.length + 1);
         }
 
-        var dateSel = document.getElementById('clinic-date-filter');
-        if (!dateSel) return;
-        var curDate = dateSel.value;
-        var dates = Array.from(new Set(clinicRecords.map(function (c) { return c.date; }))).sort().reverse();
-        dateSel.innerHTML = '<option value="ALL">All Dates (' + clinicRecords.length + ')</option>' +
-          dates.map(function (d) { return '<option value="' + d + '"' + (curDate === d ? ' selected' : '') + '>' + fmtDate(d) + '</option>'; }).join('');
-
-        var q = (document.getElementById('clinic-search').value || '').trim().toUpperCase();
-        var selDate = dateSel.value;
-        var filtered = clinicRecords.filter(function (c) {
-          if (selDate !== 'ALL' && c.date !== selDate) return false;
-          if (!q) return true;
-          return (c.id + ' ' + c.name + ' ' + c.mobile + ' ' + c.doctorName + ' ' + c.diagnosis).toUpperCase().indexOf(q) !== -1;
-        });
+        var filtered = getFilteredClinicRecords();
 
         var totDoc = filtered.reduce(function (s, c) { return s + (Number(c.docFee) || 0); }, 0);
         var totClinic = filtered.reduce(function (s, c) { return s + (Number(c.clinicFee) || 0); }, 0);
@@ -3914,7 +3920,301 @@
         }
       });
       document.getElementById('clinic-search').addEventListener('input', renderClinicView);
-      document.getElementById('clinic-date-filter').addEventListener('change', renderClinicView);
+      function getFilteredClinicRecords() {
+        var fromIso = (document.getElementById('clinic-from-date') && document.getElementById('clinic-from-date').value) || '';
+        var toIso = (document.getElementById('clinic-to-date') && document.getElementById('clinic-to-date').value) || '';
+        var q = (document.getElementById('clinic-search') ? document.getElementById('clinic-search').value : '').trim().toUpperCase();
+        return clinicRecords.filter(function (c) {
+          if (fromIso && c.date < fromIso) return false;
+          if (toIso && c.date > toIso) return false;
+          if (!q) return true;
+          return (c.id + ' ' + (c.salutation || '') + ' ' + c.name + ' ' + c.mobile + ' ' + c.doctorName + ' ' + c.diagnosis).toUpperCase().indexOf(q) !== -1;
+        });
+      }
+
+      function getClinicPeriodLabel() {
+        var fromIso = (document.getElementById('clinic-from-date') && document.getElementById('clinic-from-date').value) || '';
+        var toIso = (document.getElementById('clinic-to-date') && document.getElementById('clinic-to-date').value) || '';
+        if (fromIso && toIso) return fmtDate(fromIso) + ' to ' + fmtDate(toIso);
+        if (fromIso) return 'From ' + fmtDate(fromIso);
+        if (toIso) return 'Up to ' + fmtDate(toIso);
+        return 'All Dates';
+      }
+
+      function exportClinicAsJpeg() {
+        var rows = getFilteredClinicRecords();
+        if (!rows.length) {
+          showToast('No clinic patient records in the selected date range to export.');
+          return;
+        }
+        showToast('Generating full uncropped JPEG of Clinic Patient Register...');
+
+        var totDoc = rows.reduce(function (s, c) { return s + (Number(c.docFee) || 0); }, 0);
+        var totClinic = rows.reduce(function (s, c) { return s + (Number(c.clinicFee) || 0); }, 0);
+        var totPharma = rows.reduce(function (s, c) { return s + (Number(c.pharmaFee) || 0); }, 0);
+        var periodLabel = getClinicPeriodLabel();
+
+        var scale = 2;
+        var padX = 24;
+        var padTop = 24;
+        var colWidths = [36, 98, 128, 86, 42, 92, 130, 68, 68, 62, 68, 62, 82, 118]; // sum = 1140
+        var headers = ['#', 'PATIENT ID', 'PATIENT NAME', 'MOBILE', 'AGE', 'DOCTOR', 'DIAGNOSIS', 'DOC FEE', 'CLINIC', 'PAY', 'PHARMA', 'P.PAY', 'REVIEW', 'WHY REVIEW'];
+        var tableWidth = colWidths.reduce(function (a, b) { return a + b; }, 0);
+        var canvasWidth = tableWidth + padX * 2;
+
+        function wrapLines(ctx, text, maxW) {
+          var words = String(text || '-').split(/\s+/);
+          var lines = [];
+          var line = '';
+          for (var i = 0; i < words.length; i++) {
+            var test = line ? (line + ' ' + words[i]) : words[i];
+            if (ctx.measureText(test).width > maxW && line) {
+              lines.push(line);
+              line = words[i];
+            } else {
+              line = test;
+            }
+          }
+          if (line) lines.push(line);
+          return lines.length ? lines : ['-'];
+        }
+
+        var mCanvas = document.createElement('canvas');
+        var mCtx = mCanvas.getContext('2d');
+        mCtx.font = 'bold 10px Arial, sans-serif';
+
+        var rowData = rows.map(function (c, idx) {
+          var fullName = (c.salutation ? c.salutation + ' ' : '') + (c.name || '-');
+          var nameLines = wrapLines(mCtx, fullName, colWidths[2] - 10);
+          var docLines = wrapLines(mCtx, c.doctorName || '-', colWidths[5] - 10);
+          var diagLines = wrapLines(mCtx, c.diagnosis || '-', colWidths[6] - 10);
+          var whyLines = wrapLines(mCtx, c.whyReview || '-', colWidths[13] - 10);
+          var maxL = Math.max(nameLines.length, docLines.length, diagLines.length, whyLines.length, 2);
+          return {
+            idx: idx + 1,
+            id: c.id || '-',
+            date: fmtDate(c.date),
+            nameLines: nameLines,
+            mobile: c.mobile || '-',
+            age: c.age || '-',
+            docLines: docLines,
+            diagLines: diagLines,
+            docFee: 'Rs.' + (Number(c.docFee) || 0),
+            clinicFee: 'Rs.' + (Number(c.clinicFee) || 0),
+            payMode: c.payMode || '-',
+            pharmaFee: 'Rs.' + (Number(c.pharmaFee) || 0),
+            pharmaPayMode: c.pharmaPayMode || '-',
+            reviewDate: c.reviewDate ? fmtDate(c.reviewDate) : '-',
+            whyLines: whyLines,
+            height: Math.max(38, maxL * 15 + 14)
+          };
+        });
+
+        var headerSectionH = 128;
+        var tableHeaderH = 34;
+        var totalRowsH = rowData.reduce(function (s, r) { return s + r.height; }, 0);
+        var footerH = 34;
+        var canvasHeight = padTop + headerSectionH + tableHeaderH + totalRowsH + footerH;
+
+        var canvas = document.createElement('canvas');
+        canvas.width = canvasWidth * scale;
+        canvas.height = canvasHeight * scale;
+        var ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        ctx.fillStyle = '#0B9B2E';
+        ctx.fillRect(0, 0, canvasWidth / 2, 6);
+        ctx.fillStyle = '#F31D11';
+        ctx.fillRect(canvasWidth / 2, 0, canvasWidth / 2, 6);
+
+        var y = padTop;
+        ctx.font = 'bold 22px Arial, sans-serif';
+        ctx.fillStyle = '#0B9B2E';
+        ctx.fillText('Med', padX, y + 18);
+        var medW = ctx.measureText('Med').width;
+        ctx.fillStyle = '#F31D11';
+        ctx.fillText('ASIA', padX + medW, y + 18);
+        var asiaW = ctx.measureText('ASIA').width;
+        ctx.fillStyle = '#0F172A';
+        ctx.fillText(' — Clinic Patient Register', padX + medW + asiaW, y + 18);
+
+        ctx.font = '12px Arial, sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.fillText('1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 • Ph: 090428 69392', padX, y + 38);
+
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 12px Arial, sans-serif';
+        ctx.fillStyle = '#0F766E';
+        ctx.fillText('Period: ' + periodLabel, canvasWidth - padX, y + 18);
+        ctx.textAlign = 'left';
+
+        y += 54;
+        var kpiW = (tableWidth - 36) / 4;
+        var kpis = [
+          { label: 'TOTAL PATIENTS', val: String(rows.length), bg: '#F0F9FF', border: '#BAE6FD', txt: '#0369A1' },
+          { label: "DOCTOR'S FEE", val: 'Rs.' + totDoc, bg: '#ECFDF5', border: '#A7F3D0', txt: '#065F46' },
+          { label: 'CLINIC FEE', val: 'Rs.' + totClinic, bg: '#FFFBEB', border: '#FDE68A', txt: '#92400E' },
+          { label: 'PHARMACY FEE', val: 'Rs.' + totPharma, bg: '#F8FAFC', border: '#CBD5E1', txt: '#0F172A' }
+        ];
+        kpis.forEach(function (k, i) {
+          var kx = padX + i * (kpiW + 12);
+          ctx.fillStyle = k.bg;
+          ctx.fillRect(kx, y, kpiW, 56);
+          ctx.strokeStyle = k.border;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(kx, y, kpiW, 56);
+          ctx.font = 'bold 10px Arial, sans-serif';
+          ctx.fillStyle = k.txt;
+          ctx.fillText(k.label, kx + 12, y + 20);
+          ctx.font = 'bold 19px Arial, sans-serif';
+          ctx.fillText(k.val, kx + 12, y + 44);
+        });
+
+        y += 74;
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(padX, y, tableWidth, tableHeaderH);
+        ctx.font = 'bold 10px Arial, sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        var cx = padX;
+        headers.forEach(function (h, i) {
+          ctx.fillText(h, cx + 6, y + 21);
+          cx += colWidths[i];
+        });
+        y += tableHeaderH;
+
+        rowData.forEach(function (r, idx) {
+          ctx.fillStyle = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+          ctx.fillRect(padX, y, tableWidth, r.height);
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(padX, y, tableWidth, r.height);
+
+          var x = padX;
+          ctx.font = 'bold 10px monospace';
+          ctx.fillStyle = '#334155';
+          ctx.fillText(String(r.idx), x + 6, y + 18); x += colWidths[0];
+
+          ctx.font = 'bold 10px monospace';
+          ctx.fillStyle = '#0F172A';
+          ctx.fillText(r.id, x + 6, y + 17);
+          ctx.font = '9px monospace';
+          ctx.fillStyle = '#64748B';
+          ctx.fillText(r.date, x + 6, y + 30); x += colWidths[1];
+
+          ctx.font = 'bold 10px Arial, sans-serif';
+          ctx.fillStyle = '#0F172A';
+          r.nameLines.forEach(function (ln, li) { ctx.fillText(ln, x + 6, y + 17 + li * 14); });
+          x += colWidths[2];
+
+          ctx.font = '10px monospace';
+          ctx.fillStyle = '#0F172A';
+          ctx.fillText(r.mobile, x + 6, y + 18); x += colWidths[3];
+          ctx.fillText(r.age, x + 6, y + 18); x += colWidths[4];
+
+          ctx.font = '10px Arial, sans-serif';
+          r.docLines.forEach(function (ln, li) { ctx.fillText(ln, x + 6, y + 17 + li * 14); });
+          x += colWidths[5];
+
+          r.diagLines.forEach(function (ln, li) { ctx.fillText(ln, x + 6, y + 17 + li * 14); });
+          x += colWidths[6];
+
+          ctx.font = 'bold 10px monospace';
+          ctx.fillStyle = '#065F46';
+          ctx.fillText(r.docFee, x + 6, y + 18); x += colWidths[7];
+          ctx.fillStyle = '#92400E';
+          ctx.fillText(r.clinicFee, x + 6, y + 18); x += colWidths[8];
+          ctx.font = '10px Arial, sans-serif';
+          ctx.fillStyle = '#334155';
+          ctx.fillText(r.payMode, x + 6, y + 18); x += colWidths[9];
+
+          ctx.font = 'bold 10px monospace';
+          ctx.fillStyle = '#0F172A';
+          ctx.fillText(r.pharmaFee, x + 6, y + 18); x += colWidths[10];
+          ctx.font = '10px Arial, sans-serif';
+          ctx.fillStyle = '#334155';
+          ctx.fillText(r.pharmaPayMode, x + 6, y + 18); x += colWidths[11];
+
+          ctx.font = '10px monospace';
+          ctx.fillStyle = '#0F172A';
+          ctx.fillText(r.reviewDate, x + 6, y + 18); x += colWidths[12];
+
+          ctx.font = '10px Arial, sans-serif';
+          r.whyLines.forEach(function (ln, li) { ctx.fillText(ln, x + 6, y + 17 + li * 14); });
+
+          y += r.height;
+        });
+
+        ctx.font = '10px Arial, sans-serif';
+        ctx.fillStyle = '#64748B';
+        ctx.fillText('Med ASIA Pharmacy &amp; Clinic & Clinic • Full uncropped export (' + rows.length + ' patient(s))', padX, y + 22);
+
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+        var filename = 'MedASIA_Clinic_Register_' + fmtCompact('2026-12-26') + '.jpg';
+        var a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('Downloaded full Clinic Register JPEG: ' + filename);
+      }
+
+      function exportClinicAsPdf() {
+        var rows = getFilteredClinicRecords();
+        if (!rows.length) {
+          showToast('No clinic patient records in the selected date range to export.');
+          return;
+        }
+        var totDoc = rows.reduce(function (s, c) { return s + (Number(c.docFee) || 0); }, 0);
+        var totClinic = rows.reduce(function (s, c) { return s + (Number(c.clinicFee) || 0); }, 0);
+        var totPharma = rows.reduce(function (s, c) { return s + (Number(c.pharmaFee) || 0); }, 0);
+        var periodLabel = getClinicPeriodLabel();
+
+        var blob = buildMultiPagePdfBlob(
+          'MED ASIA CLINIC - PATIENT REGISTER REPORT',
+          '1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 | Ph: 090428 69392',
+          'Period: ' + periodLabel + ' | Patients: ' + rows.length + ' | Doc Fee: Rs.' + totDoc + ' | Clinic Fee: Rs.' + totClinic + ' | Pharma Fee: Rs.' + totPharma,
+          function (api) {
+            api.addSectionHeader('CLINIC PATIENTS (' + rows.length + ' RECORDS)', 0.05, 0.46, 0.43, 0.94, 0.99, 0.98);
+            rows.forEach(function (c, i) {
+              var fullName = (c.salutation ? c.salutation + ' ' : '') + (c.name || '-');
+              api.addRowCard(
+                (i + 1) + '. [' + c.id + '] ' + fullName + '  |  Date: ' + fmtDate(c.date) + '  |  Mobile: ' + (c.mobile || '-') + '  |  Age: ' + (c.age || '-'),
+                'Doctor: ' + (c.doctorName || '-') + ' | Diagnosis: ' + (c.diagnosis || '-') +
+                  ' | Doc Fee: Rs.' + (Number(c.docFee) || 0) + ' | Clinic Fee: Rs.' + (Number(c.clinicFee) || 0) + ' (' + (c.payMode || '-') + ')' +
+                  ' | Pharma Fee: Rs.' + (Number(c.pharmaFee) || 0) + ' (' + (c.pharmaPayMode || '-') + ')' +
+                  (c.reviewDate ? (' | Review: ' + fmtDate(c.reviewDate) + (c.whyReview ? ' - ' + c.whyReview : '')) : ''),
+                0.06, 0.09, 0.16, i % 2 === 1
+              );
+            });
+          }
+        );
+
+        var url = URL.createObjectURL(blob);
+        var filename = 'MedASIA_Clinic_Register_' + fmtCompact('2026-12-26') + '.pdf';
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        showToast('Downloaded Clinic Register PDF: ' + filename);
+      }
+
+      document.getElementById('btn-clinic-apply-range').addEventListener('click', renderClinicView);
+      document.getElementById('btn-clinic-clear-range').addEventListener('click', function () {
+        document.getElementById('clinic-from-date').value = '';
+        document.getElementById('clinic-to-date').value = '';
+        document.getElementById('clinic-search').value = '';
+        renderClinicView();
+      });
+      document.getElementById('clinic-from-date').addEventListener('change', renderClinicView);
+      document.getElementById('clinic-to-date').addEventListener('change', renderClinicView);
+      document.getElementById('btn-clinic-export-jpeg').addEventListener('click', exportClinicAsJpeg);
+      document.getElementById('btn-clinic-export-pdf').addEventListener('click', exportClinicAsPdf);
 
       document.getElementById('clinic-patient-form').addEventListener('submit', function (e) {
         e.preventDefault();
@@ -4390,7 +4690,7 @@
         // Footer
         ctx.font = '10px Arial, sans-serif';
         ctx.fillStyle = '#64748B';
-        ctx.fillText('Med ASIA Pharmacy • Full uncropped export (' + totalItems + ' item(s))', padX, y + 22);
+        ctx.fillText('Med ASIA Pharmacy &amp; Clinic • Full uncropped export (' + totalItems + ' item(s))', padX, y + 22);
 
         var dataUrl = canvas.toDataURL('image/jpeg', 0.95);
         var filename = 'MedASIA_Surgical_Clinic_Drugs_' + fmtCompact('2026-12-26') + '.jpg';
@@ -4441,7 +4741,7 @@
       document.getElementById('btn-surgical-whatsapp').addEventListener('click', function () {
         exportSurgicalLogAsJpeg(function (filename) {
           var lowItems = surgicalRecords.filter(isSurgicalLowStock);
-          var summary = 'Med ASIA Pharmacy - Surgical & Clinic Drugs Log (' + fmtDate('2026-12-26') + ')\n' +
+          var summary = 'Med ASIA Pharmacy &amp; Clinic - Surgical & Clinic Drugs Log (' + fmtDate('2026-12-26') + ')\n' +
             'Total Items: ' + surgicalRecords.length + ' | Low Stock Alerts: ' + lowItems.length + '\n';
           if (lowItems.length) {
             summary += 'Order Needed:\n' + lowItems.map(function (it) {
