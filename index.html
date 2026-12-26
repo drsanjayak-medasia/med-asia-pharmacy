@@ -7,6 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -462,6 +463,8 @@
           <button type="button" id="nav-btn-customers" data-action="view" data-view="customers" class="nav-pill">05 &bull; Customer Categories</button>
           <button type="button" id="nav-btn-monthly" data-action="view" data-view="monthly" class="nav-pill">07 &bull; Export Summary</button>
           <button type="button" id="nav-btn-topsold" data-action="view" data-view="topsold" class="nav-pill">08 &bull; Most Sold Tablets</button>
+          <button type="button" id="nav-btn-clinic" data-action="view" data-view="clinic" class="nav-pill">09 &bull; Clinic</button>
+          <button type="button" id="nav-btn-surgical" data-action="view" data-view="surgical" class="nav-pill">10 &bull; Surgical &amp; Clinic Drugs <span id="nav-surgical-alert-badge" class="alert-count-pill">0</span></button>
         </div>
       </div>
     </header>
@@ -581,6 +584,30 @@
               <div class="bento-desc">View all sold tablets and products with their total count alone sorted in descending order.</div>
             </div>
             <div class="bento-foot" style="color:#7E22CE;"><span>View Count Descending</span><span>&rarr;</span></div>
+          </button>
+
+          <button type="button" data-action="view" data-view="clinic" class="bento-btn">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num" style="background:#CCFBF1;color:#0F766E;">09</div>
+                <span id="menu-clinic-count" style="font-size:11px;font-weight:800;background:#F0FDFA;color:#0F766E;padding:4px 10px;border-radius:999px;border:1px solid #99F6E4;">0 Patients</span>
+              </div>
+              <div class="bento-title">9. Clinic</div>
+              <div class="bento-desc">Manage clinic patient register with auto-assigned IDs, photo upload, diagnosis, doctor/clinic/pharmacy fees, payment modes, and review tracking.</div>
+            </div>
+            <div class="bento-foot" style="color:#0F766E;"><span>Open Clinic</span><span>&rarr;</span></div>
+          </button>
+
+          <button type="button" data-action="view" data-view="surgical" class="bento-btn alert-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num">10</div>
+                <span id="menu-surgical-alert-badge" style="font-size:11px;font-weight:800;background:#F31D11;color:#FFFFFF;padding:4px 10px;border-radius:999px;">0 Low Stock</span>
+              </div>
+              <div class="bento-title">10. Surgical and Clinic Drugs</div>
+              <div class="bento-desc">Track surgical items &amp; clinic drugs with editable/deletable logs, first expiry dates, red low-stock order alerts, staff name, and JPEG export for WhatsApp.</div>
+            </div>
+            <div class="bento-foot"><span>Open Surgical &amp; Clinic Drugs</span><span>&rarr;</span></div>
           </button>
         </div>
       </section>
@@ -947,6 +974,276 @@
           <div id="topsold-table-container" style="margin-top:14px;"></div>
         </div>
       </section>
+
+      <!-- 09. CLINIC VIEW -->
+      <section id="view-clinic" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0F766E;">09 &bull; Clinic Management</div>
+              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Clinic Desk</h2>
+            </div>
+          </div>
+
+          <div id="clinic-tab-patients" style="margin-top:16px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0;font-size:18px;font-weight:800;">Patient Daily Register</h3>
+                <div style="font-size:12px;color:#64748B;">Record patient visits, photos, diagnosis, fees, payment modes, and review dates.</div>
+              </div>
+              <div style="background:#F0FDFA;border:1px solid #5EEAD4;border-radius:12px;padding:8px 14px;text-align:right;">
+                <div id="clinic-id-caption" style="font-size:10px;font-weight:800;text-transform:uppercase;color:#0F766E;">Auto-Assigned Patient ID</div>
+                <div id="clinic-auto-patient-id" class="font-mono-code" style="font-size:17px;font-weight:800;color:#0D9488;">CL15122026P1</div>
+              </div>
+            </div>
+
+            <form id="clinic-patient-form">
+              <div class="grid-4">
+                <div>
+                  <label class="field-label" for="clinic-date">Visit Date</label>
+                  <input type="date" id="clinic-date" value="2026-12-15" required class="input-control font-mono-code" />
+                </div>
+                <div>
+                  <label class="field-label" for="clinic-sno">1. S.No</label>
+                  <input type="text" id="clinic-sno" readonly class="input-control font-mono-code" style="background:#F1F5F9;" value="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="clinic-patient-name">4. Patient Name</label>
+                  <div style="display:flex;gap:6px;">
+                    <select id="clinic-salutation" class="input-control" style="width:78px;padding:10px 6px;" title="Salutation">
+                      <option value="Mr.">Mr.</option>
+                      <option value="Ms.">Ms.</option>
+                    </select>
+                    <input type="text" id="clinic-patient-name" placeholder="e.g. KARTHIK" required class="input-control" style="text-transform:uppercase;flex:1;" />
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label" for="clinic-mobile">5. Mobile No.</label>
+                  <input type="tel" id="clinic-mobile" list="clinic-saved-mobiles" placeholder="e.g. 9840116548" required class="input-control font-mono-code" />
+                  <datalist id="clinic-saved-mobiles"></datalist>
+                </div>
+              </div>
+
+              <div class="grid-4" style="margin-top:12px;">
+                <div>
+                  <label class="field-label" for="clinic-age">6. Age</label>
+                  <input type="number" id="clinic-age" min="0" max="130" placeholder="e.g. 34" class="input-control font-mono-code" />
+                </div>
+                <div>
+                  <label class="field-label" for="clinic-doctor-name">7. Doctor's Name</label>
+                  <input type="text" id="clinic-doctor-name" list="clinic-saved-doctors" placeholder="e.g. Dr. Kumar" class="input-control" />
+                  <datalist id="clinic-saved-doctors"></datalist>
+                </div>
+                <div style="grid-column:span 2;">
+                  <label class="field-label" for="clinic-diagnosis">8. Diagnosis</label>
+                  <input type="text" id="clinic-diagnosis" placeholder="e.g. Viral fever / BP review" class="input-control" />
+                </div>
+              </div>
+
+              <div class="med-panel" style="margin-top:14px;">
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0F766E;margin-bottom:10px;">3. Take Photo or Upload Image</div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+                  <button type="button" id="btn-clinic-take-photo" class="ocr-btn-solid" style="padding:8px 16px;font-size:13px;">&#128247; Take Photo</button>
+                  <button type="button" id="btn-clinic-upload-img" class="ocr-btn-outline" style="padding:8px 16px;font-size:13px;">&#128196; Upload Image</button>
+                  <button type="button" id="btn-clinic-clear-img" class="btn btn-secondary hidden" style="padding:7px 12px;font-size:12px;">Remove Image</button>
+                  <input type="file" id="clinic-camera-input" accept="image/*" capture="environment" class="hidden" />
+                  <input type="file" id="clinic-file-input" accept="image/*" class="hidden" />
+                  <img id="clinic-img-preview" class="hidden" alt="Patient preview" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #CBD5E1;" />
+                </div>
+              </div>
+
+              <div class="bill-box grid-3" style="margin-top:14px;">
+                <div>
+                  <label class="field-label" for="clinic-doc-fee">9. Doctor's Fee (&#8377;)</label>
+                  <input type="number" id="clinic-doc-fee" min="0" value="0" class="input-control font-mono-code" />
+                </div>
+                <div>
+                  <label class="field-label" for="clinic-fee">10. Clinic Fee (&#8377;)</label>
+                  <input type="number" id="clinic-fee" min="0" value="0" class="input-control font-mono-code" />
+                </div>
+                <div>
+                  <label class="field-label" for="clinic-pay-mode">11. Mode of Payment (Doc/Clinic)</label>
+                  <select id="clinic-pay-mode" class="input-control">
+                    <option value="CASH">CASH</option>
+                    <option value="G-PAY">G-PAY</option>
+                    <option value="CARD">CARD</option>
+                    <option value="CREDIT">CREDIT / PENDING</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="clinic-pharma-fee">12. Pharmacy Fee (&#8377;)</label>
+                  <input type="number" id="clinic-pharma-fee" min="0" value="0" class="input-control font-mono-code" />
+                </div>
+                <div>
+                  <label class="field-label" for="clinic-pharma-pay-mode">13. Mode of Payment (Pharmacy)</label>
+                  <select id="clinic-pharma-pay-mode" class="input-control">
+                    <option value="CASH">CASH</option>
+                    <option value="G-PAY">G-PAY</option>
+                    <option value="CARD">CARD</option>
+                    <option value="CREDIT">CREDIT / PENDING</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Total Fee (&#8377;)</label>
+                  <div id="clinic-total-display" class="net-display font-mono-code">&#8377;0</div>
+                </div>
+              </div>
+
+              <div class="grid-2" style="margin-top:12px;">
+                <div>
+                  <label class="field-label" for="clinic-review-date">14. Review Date</label>
+                  <input type="date" id="clinic-review-date" class="input-control font-mono-code" />
+                </div>
+                <div>
+                  <label class="field-label" for="clinic-why-review">15. Why Review</label>
+                  <input type="text" id="clinic-why-review" placeholder="e.g. Check fever &amp; lab report" class="input-control" />
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;">
+                <button type="button" id="btn-clinic-clear-form" class="btn btn-secondary">Clear Form</button>
+                <button type="submit" id="btn-clinic-submit" class="btn btn-primary">Save Patient Record</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Clinic KPI Summary + Filter + Register Table -->
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+            <div style="font-size:16px;font-weight:800;">Clinic Patient Register</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="text" id="clinic-search" placeholder="Search ID, name, mobile, doctor..." class="input-control" style="width:230px;" />
+              <select id="clinic-date-filter" class="input-control" style="width:160px;">
+                <option value="ALL">All Dates</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kpi-row" style="margin-bottom:14px;">
+            <div class="kpi-box sky" style="flex:1;min-width:140px;">
+              <div class="kpi-label">Total Patients</div>
+              <div id="clinic-kpi-count" class="kpi-val font-mono-code">0</div>
+            </div>
+            <div class="kpi-box green" style="flex:1;min-width:140px;">
+              <div class="kpi-label">Doctor's Fee</div>
+              <div id="clinic-kpi-doc" class="kpi-val font-mono-code">&#8377;0</div>
+            </div>
+            <div class="kpi-box amber" style="flex:1;min-width:140px;">
+              <div class="kpi-label">Clinic Fee</div>
+              <div id="clinic-kpi-clinic" class="kpi-val font-mono-code">&#8377;0</div>
+            </div>
+            <div class="kpi-box" style="flex:1;min-width:140px;">
+              <div class="kpi-label">Pharmacy Fee</div>
+              <div id="clinic-kpi-pharma" class="kpi-val font-mono-code">&#8377;0</div>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <div id="clinic-register-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. SURGICAL AND CLINIC DRUGS VIEW -->
+      <section id="view-surgical" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#B91C1C;">10 &bull; Stock &amp; Order Log</div>
+              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Surgical and Clinic Drugs</h2>
+              <div style="font-size:12px;color:#64748B;">Order alert turns <strong>RED</strong> when quantity is &lt; 30 for tablets, &lt; 1 for other items (like braces), or <strong>expiry date is less than 6 months</strong>.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="btn-surgical-export-jpeg" class="btn btn-amber">&#128247; Export Log as JPEG</button>
+              <button type="button" id="btn-surgical-whatsapp" class="btn btn-primary">&#128172; Send via WhatsApp</button>
+            </div>
+          </div>
+
+          <form id="surgical-form" style="margin-top:16px;">
+            <div class="grid-4">
+              <div>
+                <label class="field-label" for="surg-date">1. Date</label>
+                <input type="date" id="surg-date" value="2026-12-26" required class="input-control font-mono-code" />
+              </div>
+              <div>
+                <label class="field-label" for="surg-category">Item Type</label>
+                <select id="surg-category" class="input-control">
+                  <option value="TABLET">Tablet (Alert if Qty &lt; 30)</option>
+                  <option value="OTHER">Other Item / Brace / Surgical (Alert if Qty &lt; 1)</option>
+                </select>
+              </div>
+              <div style="grid-column:span 2;">
+                <label class="field-label" for="surg-name">2. Tablet / Item Name</label>
+                <input type="text" id="surg-name" placeholder="e.g. T. DOLO 650 or KNEE BRACE" required class="input-control" style="text-transform:uppercase;" />
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-top:12px;">
+              <div>
+                <label class="field-label" for="surg-qty">3. Quantity Today's Date</label>
+                <input type="number" id="surg-qty" min="0" value="0" required class="input-control font-mono-code" />
+              </div>
+              <div>
+                <label class="field-label" for="surg-expiry">4. First Expiry Date</label>
+                <input type="date" id="surg-expiry" required class="input-control font-mono-code" />
+              </div>
+              <div>
+                <label class="field-label" for="surg-staff">6. Entry Made By (Staff Name)</label>
+                <input type="text" id="surg-staff" list="surg-saved-staff" placeholder="e.g. Ravi / Staff 1" required class="input-control" />
+                <datalist id="surg-saved-staff"></datalist>
+              </div>
+              <div>
+                <label class="field-label" for="surg-entry-date">6. Entry Date</label>
+                <input type="date" id="surg-entry-date" value="2026-12-26" required class="input-control font-mono-code" />
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;">
+              <button type="button" id="btn-surgical-clear" class="btn btn-secondary">Clear Form</button>
+              <button type="submit" id="btn-surgical-submit" class="btn btn-primary">Save Entry</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Exportable Log Area -->
+        <div id="surgical-export-area" class="card" style="background:#FFFFFF;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+            <div>
+              <div style="font-size:17px;font-weight:800;"><span style="color:#0B9B2E;">Med</span><span style="color:#F31D11;">ASIA</span> &mdash; Surgical &amp; Clinic Drugs Log</div>
+              <div style="font-size:11px;color:#64748B;">Mogappair, Chennai &bull; Ph: 090428 69392</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="text" id="surgical-search" placeholder="Search item, staff..." class="input-control" style="width:200px;" />
+              <select id="surgical-filter" class="input-control" style="width:165px;">
+                <option value="ALL">All Items</option>
+                <option value="LOW">Red Alerts Only (Low Stock / Exp &lt; 6m)</option>
+                <option value="EXP">Expiring &lt; 6 Months Only</option>
+                <option value="OK">In Stock Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kpi-row" style="margin-bottom:14px;">
+            <div class="kpi-box" style="flex:1;min-width:140px;">
+              <div class="kpi-label">Total Items</div>
+              <div id="surg-kpi-total" class="kpi-val font-mono-code">0</div>
+            </div>
+            <div class="kpi-box red" style="flex:1;min-width:140px;">
+              <div class="kpi-label">Red Order Alerts</div>
+              <div id="surg-kpi-low" class="kpi-val font-mono-code">0</div>
+            </div>
+            <div class="kpi-box green" style="flex:1;min-width:140px;">
+              <div class="kpi-label">Sufficient Stock</div>
+              <div id="surg-kpi-ok" class="kpi-val font-mono-code">0</div>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <div id="surgical-log-container"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1202,7 +1499,7 @@
       }
 
       function switchView(viewName) {
-        var views = ['menu', 'entry', 'alerts', 'ledger', 'loyalty', 'customers', 'monthly', 'topsold'];
+        var views = ['menu', 'entry', 'alerts', 'ledger', 'loyalty', 'customers', 'monthly', 'topsold', 'clinic', 'surgical'];
         views.forEach(function (v) {
           var el = document.getElementById('view-' + v);
           if (el) el.classList.toggle('hidden', v !== viewName);
@@ -3365,6 +3662,848 @@
         renderLoyaltyBonusView();
       });
 
+      var CLINIC_STORAGE_KEY = 'med_asia_clinic_patients_v1';
+      var CLINIC_DOCTORS_KEY = 'med_asia_clinic_doctors_v1';
+      var clinicSavedDoctors = [];
+
+      function loadClinicDoctors() {
+        try {
+          var raw = localStorage.getItem(CLINIC_DOCTORS_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) clinicSavedDoctors = parsed;
+          }
+        } catch (err) {}
+      }
+
+      function saveClinicDoctorName(name) {
+        var clean = String(name || '').trim();
+        if (!clean) return;
+        var exists = clinicSavedDoctors.some(function (d) { return d.toLowerCase() === clean.toLowerCase(); });
+        if (!exists) {
+          clinicSavedDoctors.push(clean);
+          try {
+            localStorage.setItem(CLINIC_DOCTORS_KEY, JSON.stringify(clinicSavedDoctors));
+          } catch (err) {}
+        }
+      }
+
+      function refreshClinicDatalists() {
+        var docList = document.getElementById('clinic-saved-doctors');
+        if (docList) {
+          var allDocs = clinicSavedDoctors.slice();
+          clinicRecords.forEach(function (c) {
+            if (c.doctorName && !allDocs.some(function (d) { return d.toLowerCase() === c.doctorName.toLowerCase(); })) {
+              allDocs.push(c.doctorName);
+            }
+          });
+          docList.innerHTML = allDocs.map(function (d) { return '<option value="' + d.replace(/"/g, '&quot;') + '"></option>'; }).join('');
+        }
+        var mobList = document.getElementById('clinic-saved-mobiles');
+        if (mobList) {
+          var seen = {};
+          var opts = [];
+          clinicRecords.forEach(function (c) {
+            if (c.mobile && !seen[c.mobile]) {
+              seen[c.mobile] = true;
+              opts.push('<option value="' + c.mobile + '">' + (c.salutation ? c.salutation + ' ' : '') + c.name + '</option>');
+            }
+          });
+          records.forEach(function (r) {
+            if (r.mobile && !seen[r.mobile]) {
+              seen[r.mobile] = true;
+              opts.push('<option value="' + r.mobile + '">' + r.name + '</option>');
+            }
+          });
+          mobList.innerHTML = opts.join('');
+        }
+      }
+      var clinicRecords = [];
+      var clinicCurrentPhoto = '';
+      var clinicEditingId = null;
+
+      function loadClinicRecords() {
+        try {
+          var raw = localStorage.getItem(CLINIC_STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) clinicRecords = parsed;
+          }
+        } catch (err) {}
+      }
+
+      function persistClinicRecords() {
+        try {
+          localStorage.setItem(CLINIC_STORAGE_KEY, JSON.stringify(clinicRecords));
+        } catch (err) {}
+      }
+
+      function getNextClinicPatientId(iso) {
+        var d = iso || REFERENCE_TODAY;
+        var count = clinicRecords.filter(function (c) { return c.date === d; }).length;
+        return 'CL' + fmtCompact(d) + 'P' + (count + 1);
+      }
+
+      function updateClinicTotalDisplay() {
+        var df = Math.max(0, Number(document.getElementById('clinic-doc-fee').value) || 0);
+        var cf = Math.max(0, Number(document.getElementById('clinic-fee').value) || 0);
+        var pf = Math.max(0, Number(document.getElementById('clinic-pharma-fee').value) || 0);
+        document.getElementById('clinic-total-display').textContent = '\u20B9' + (df + cf + pf);
+      }
+
+      function resetClinicForm() {
+        clinicEditingId = null;
+        clinicCurrentPhoto = '';
+        document.getElementById('clinic-patient-form').reset();
+        if (document.getElementById('clinic-salutation')) document.getElementById('clinic-salutation').value = 'Mr.';
+        document.getElementById('clinic-date').value = REFERENCE_TODAY;
+        document.getElementById('clinic-id-caption').textContent = 'Auto-Assigned Patient ID';
+        document.getElementById('clinic-auto-patient-id').textContent = getNextClinicPatientId(REFERENCE_TODAY);
+        document.getElementById('clinic-sno').value = String(clinicRecords.length + 1);
+        document.getElementById('clinic-submit' ? 'clinic-submit' : 'btn-clinic-submit').textContent = 'Save Patient Record';
+        document.getElementById('clinic-img-preview').classList.add('hidden');
+        document.getElementById('clinic-img-preview').src = '';
+        document.getElementById('btn-clinic-clear-img').classList.add('hidden');
+        updateClinicTotalDisplay();
+      }
+
+      function handleClinicPhotoFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          clinicCurrentPhoto = String(ev.target.result || '');
+          var prev = document.getElementById('clinic-img-preview');
+          prev.src = clinicCurrentPhoto;
+          prev.classList.remove('hidden');
+          document.getElementById('btn-clinic-clear-img').classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function renderClinicView() {
+        refreshClinicDatalists();
+        var menuBadge = document.getElementById('menu-clinic-count');
+        if (menuBadge) menuBadge.textContent = clinicRecords.length + ' Patient' + (clinicRecords.length === 1 ? '' : 's');
+
+        var dVal = (document.getElementById('clinic-date') && document.getElementById('clinic-date').value) || REFERENCE_TODAY;
+        if (!clinicEditingId) {
+          var idEl = document.getElementById('clinic-auto-patient-id');
+          if (idEl) idEl.textContent = getNextClinicPatientId(dVal);
+          var snoEl = document.getElementById('clinic-sno');
+          if (snoEl) snoEl.value = String(clinicRecords.length + 1);
+        }
+
+        var dateSel = document.getElementById('clinic-date-filter');
+        if (!dateSel) return;
+        var curDate = dateSel.value;
+        var dates = Array.from(new Set(clinicRecords.map(function (c) { return c.date; }))).sort().reverse();
+        dateSel.innerHTML = '<option value="ALL">All Dates (' + clinicRecords.length + ')</option>' +
+          dates.map(function (d) { return '<option value="' + d + '"' + (curDate === d ? ' selected' : '') + '>' + fmtDate(d) + '</option>'; }).join('');
+
+        var q = (document.getElementById('clinic-search').value || '').trim().toUpperCase();
+        var selDate = dateSel.value;
+        var filtered = clinicRecords.filter(function (c) {
+          if (selDate !== 'ALL' && c.date !== selDate) return false;
+          if (!q) return true;
+          return (c.id + ' ' + c.name + ' ' + c.mobile + ' ' + c.doctorName + ' ' + c.diagnosis).toUpperCase().indexOf(q) !== -1;
+        });
+
+        var totDoc = filtered.reduce(function (s, c) { return s + (Number(c.docFee) || 0); }, 0);
+        var totClinic = filtered.reduce(function (s, c) { return s + (Number(c.clinicFee) || 0); }, 0);
+        var totPharma = filtered.reduce(function (s, c) { return s + (Number(c.pharmaFee) || 0); }, 0);
+        document.getElementById('clinic-kpi-count').textContent = String(filtered.length);
+        document.getElementById('clinic-kpi-doc').textContent = '\u20B9' + totDoc;
+        document.getElementById('clinic-kpi-clinic').textContent = '\u20B9' + totClinic;
+        document.getElementById('clinic-kpi-pharma').textContent = '\u20B9' + totPharma;
+
+        var box = document.getElementById('clinic-register-container');
+        if (!filtered.length) {
+          box.innerHTML = '<div style="text-align:center;color:#64748B;padding:18px 0;">No clinic patients recorded yet.</div>';
+          return;
+        }
+
+        box.innerHTML = '<table class="report-table">' +
+          '<thead><tr>' +
+            '<th>S.No</th><th>Patient ID</th><th>Photo</th><th>Patient</th><th>Mobile</th><th>Age</th>' +
+            '<th>Doctor</th><th>Diagnosis</th><th>Doc Fee</th><th>Clinic Fee</th><th>Pay Mode</th>' +
+            '<th>Pharma Fee</th><th>Pharma Pay</th><th>Review Date</th><th>Why Review</th><th>Actions</th>' +
+          '</tr></thead><tbody>' +
+          filtered.map(function (c, idx) {
+            var imgHtml = c.photo ? '<img src="' + c.photo + '" alt="photo" style="width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid #CBD5E1;" />' : '<span style="color:#94A3B8;font-size:11px;">-</span>';
+            return '<tr>' +
+              '<td class="font-mono-code">' + (idx + 1) + '</td>' +
+              '<td class="font-mono-code" style="font-weight:800;white-space:nowrap;">' + c.id + '<br/><span style="font-size:10px;color:#64748B;font-weight:600;">' + fmtDate(c.date) + '</span></td>' +
+              '<td>' + imgHtml + '</td>' +
+              '<td><strong>' + (c.salutation ? c.salutation + ' ' : '') + c.name + '</strong></td>' +
+              '<td class="font-mono-code">' + (c.mobile || '-') + '</td>' +
+              '<td class="font-mono-code">' + (c.age || '-') + '</td>' +
+              '<td>' + (c.doctorName || '-') + '</td>' +
+              '<td>' + (c.diagnosis || '-') + '</td>' +
+              '<td class="font-mono-code">\u20B9' + (Number(c.docFee) || 0) + '</td>' +
+              '<td class="font-mono-code">\u20B9' + (Number(c.clinicFee) || 0) + '</td>' +
+              '<td>' + (c.payMode || '-') + '</td>' +
+              '<td class="font-mono-code">\u20B9' + (Number(c.pharmaFee) || 0) + '</td>' +
+              '<td>' + (c.pharmaPayMode || '-') + '</td>' +
+              '<td class="font-mono-code" style="white-space:nowrap;">' + (c.reviewDate ? fmtDate(c.reviewDate) : '-') + '</td>' +
+              '<td>' + (c.whyReview || '-') + '</td>' +
+              '<td style="white-space:nowrap;">' +
+                '<button type="button" class="btn btn-secondary" data-clinic-edit="' + c.id + '" style="padding:4px 8px;font-size:11px;margin-right:4px;">Edit</button>' +
+                '<button type="button" class="btn btn-secondary" data-clinic-del="' + c.id + '" style="padding:4px 8px;font-size:11px;color:#DC2626;border-color:#FECACA;background:#FEF2F2;">Del</button>' +
+              '</td>' +
+            '</tr>';
+          }).join('') + '</tbody></table>';
+      }
+
+      document.getElementById('btn-clinic-take-photo').addEventListener('click', function () {
+        document.getElementById('clinic-camera-input').click();
+      });
+      document.getElementById('btn-clinic-upload-img').addEventListener('click', function () {
+        document.getElementById('clinic-file-input').click();
+      });
+      document.getElementById('clinic-camera-input').addEventListener('change', function () {
+        if (this.files && this.files[0]) handleClinicPhotoFile(this.files[0]);
+      });
+      document.getElementById('clinic-file-input').addEventListener('change', function () {
+        if (this.files && this.files[0]) handleClinicPhotoFile(this.files[0]);
+      });
+      document.getElementById('btn-clinic-clear-img').addEventListener('click', function () {
+        clinicCurrentPhoto = '';
+        document.getElementById('clinic-img-preview').classList.add('hidden');
+        document.getElementById('clinic-img-preview').src = '';
+        this.classList.add('hidden');
+      });
+      document.getElementById('clinic-doc-fee').addEventListener('input', updateClinicTotalDisplay);
+      document.getElementById('clinic-fee').addEventListener('input', updateClinicTotalDisplay);
+      document.getElementById('clinic-pharma-fee').addEventListener('input', updateClinicTotalDisplay);
+      document.getElementById('clinic-date').addEventListener('change', function () {
+        if (!clinicEditingId) {
+          document.getElementById('clinic-auto-patient-id').textContent = getNextClinicPatientId(this.value || REFERENCE_TODAY);
+        }
+      });
+      document.getElementById('btn-clinic-clear-form').addEventListener('click', resetClinicForm);
+      document.getElementById('clinic-mobile').addEventListener('input', function () {
+        var clean = this.value.replace(/\D/g, '');
+        if (clean.length >= 10) {
+          var foundClinic = clinicRecords.find(function (c) { return c.mobile === clean; });
+          if (foundClinic) {
+            if (document.getElementById('clinic-salutation')) {
+              document.getElementById('clinic-salutation').value = foundClinic.salutation || 'Mr.';
+            }
+            document.getElementById('clinic-patient-name').value = foundClinic.name || '';
+            if (foundClinic.age) document.getElementById('clinic-age').value = foundClinic.age;
+            if (foundClinic.doctorName) document.getElementById('clinic-doctor-name').value = foundClinic.doctorName;
+            if (foundClinic.diagnosis) document.getElementById('clinic-diagnosis').value = foundClinic.diagnosis;
+            if (foundClinic.photo) {
+              clinicCurrentPhoto = foundClinic.photo;
+              var prev = document.getElementById('clinic-img-preview');
+              prev.src = clinicCurrentPhoto;
+              prev.classList.remove('hidden');
+              document.getElementById('btn-clinic-clear-img').classList.remove('hidden');
+            }
+            showToast('Loaded saved clinic patient details for ' + (foundClinic.salutation ? foundClinic.salutation + ' ' : '') + foundClinic.name + '.');
+            return;
+          }
+          var foundPharm = records.find(function (r) { return r.mobile === clean; });
+          if (foundPharm) {
+            if (document.getElementById('clinic-salutation')) {
+              document.getElementById('clinic-salutation').value = foundPharm.gender === 'MS' ? 'Ms.' : 'Mr.';
+            }
+            document.getElementById('clinic-patient-name').value = foundPharm.name || '';
+            showToast('Loaded saved pharmacy patient: ' + foundPharm.name + '.');
+          }
+        }
+      });
+      document.getElementById('clinic-search').addEventListener('input', renderClinicView);
+      document.getElementById('clinic-date-filter').addEventListener('change', renderClinicView);
+
+      document.getElementById('clinic-patient-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var visitDate = document.getElementById('clinic-date').value || REFERENCE_TODAY;
+        var isEdit = Boolean(clinicEditingId);
+        var pid = isEdit ? clinicEditingId : getNextClinicPatientId(visitDate);
+        var recObj = {
+          id: pid,
+          date: visitDate,
+          photo: clinicCurrentPhoto || '',
+          salutation: document.getElementById('clinic-salutation') ? document.getElementById('clinic-salutation').value : 'Mr.',
+          name: document.getElementById('clinic-patient-name').value.trim().toUpperCase(),
+          mobile: document.getElementById('clinic-mobile').value.replace(/\D/g, ''),
+          age: document.getElementById('clinic-age').value.trim(),
+          doctorName: document.getElementById('clinic-doctor-name').value.trim(),
+          diagnosis: document.getElementById('clinic-diagnosis').value.trim(),
+          docFee: Math.max(0, Number(document.getElementById('clinic-doc-fee').value) || 0),
+          clinicFee: Math.max(0, Number(document.getElementById('clinic-fee').value) || 0),
+          payMode: document.getElementById('clinic-pay-mode').value,
+          pharmaFee: Math.max(0, Number(document.getElementById('clinic-pharma-fee').value) || 0),
+          pharmaPayMode: document.getElementById('clinic-pharma-pay-mode').value,
+          reviewDate: document.getElementById('clinic-review-date').value,
+          whyReview: document.getElementById('clinic-why-review').value.trim()
+        };
+        if (isEdit) {
+          var idx = clinicRecords.findIndex(function (c) { return c.id === pid; });
+          if (idx !== -1) clinicRecords[idx] = recObj;
+          else clinicRecords.unshift(recObj);
+        } else {
+          clinicRecords.unshift(recObj);
+        }
+        if (recObj.doctorName) saveClinicDoctorName(recObj.doctorName);
+        persistClinicRecords();
+        resetClinicForm();
+        renderClinicView();
+        showToast((isEdit ? 'Updated ' : 'Saved ') + 'clinic patient ' + pid + ' (' + recObj.name + ').');
+      });
+
+      document.addEventListener('click', function (e) {
+        var cEdit = e.target.closest('[data-clinic-edit]');
+        if (cEdit) {
+          var eid = cEdit.getAttribute('data-clinic-edit');
+          var item = clinicRecords.find(function (c) { return c.id === eid; });
+          if (item) {
+            clinicEditingId = item.id;
+            document.getElementById('clinic-id-caption').textContent = 'Editing Patient ID';
+            document.getElementById('clinic-auto-patient-id').textContent = item.id;
+            document.getElementById('clinic-date').value = item.date || REFERENCE_TODAY;
+            if (document.getElementById('clinic-salutation')) document.getElementById('clinic-salutation').value = item.salutation || 'Mr.';
+            document.getElementById('clinic-patient-name').value = item.name || '';
+            document.getElementById('clinic-mobile').value = item.mobile || '';
+            document.getElementById('clinic-age').value = item.age || '';
+            document.getElementById('clinic-doctor-name').value = item.doctorName || '';
+            document.getElementById('clinic-diagnosis').value = item.diagnosis || '';
+            document.getElementById('clinic-doc-fee').value = item.docFee || 0;
+            document.getElementById('clinic-fee').value = item.clinicFee || 0;
+            document.getElementById('clinic-pay-mode').value = item.payMode || 'CASH';
+            document.getElementById('clinic-pharma-fee').value = item.pharmaFee || 0;
+            document.getElementById('clinic-pharma-pay-mode').value = item.pharmaPayMode || 'CASH';
+            document.getElementById('clinic-review-date').value = item.reviewDate || '';
+            document.getElementById('clinic-why-review').value = item.whyReview || '';
+            clinicCurrentPhoto = item.photo || '';
+            var prev = document.getElementById('clinic-img-preview');
+            if (clinicCurrentPhoto) {
+              prev.src = clinicCurrentPhoto;
+              prev.classList.remove('hidden');
+              document.getElementById('btn-clinic-clear-img').classList.remove('hidden');
+            } else {
+              prev.src = '';
+              prev.classList.add('hidden');
+              document.getElementById('btn-clinic-clear-img').classList.add('hidden');
+            }
+            document.getElementById('btn-clinic-submit').textContent = 'Update Patient Record';
+            updateClinicTotalDisplay();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          return;
+        }
+        var cDel = e.target.closest('[data-clinic-del]');
+        if (cDel) {
+          var did = cDel.getAttribute('data-clinic-del');
+          if (window.confirm('Delete clinic patient record ' + did + '?')) {
+            clinicRecords = clinicRecords.filter(function (c) { return c.id !== did; });
+            persistClinicRecords();
+            renderClinicView();
+            showToast('Deleted clinic patient record ' + did + '.');
+          }
+        }
+      });
+
+      var SURGICAL_STORAGE_KEY = 'med_asia_surgical_clinic_drugs_v1';
+      var SURGICAL_STAFF_KEY = 'med_asia_surgical_staff_v1';
+      var surgicalRecords = [];
+      var surgicalSavedStaff = [];
+      var surgicalEditingId = null;
+
+      function loadSurgicalData() {
+        try {
+          var raw = localStorage.getItem(SURGICAL_STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) surgicalRecords = parsed;
+          }
+        } catch (err) {}
+        try {
+          var sraw = localStorage.getItem(SURGICAL_STAFF_KEY);
+          if (sraw) {
+            var sparsed = JSON.parse(sraw);
+            if (Array.isArray(sparsed)) surgicalSavedStaff = sparsed;
+          }
+        } catch (err) {}
+      }
+
+      function persistSurgicalData() {
+        try {
+          localStorage.setItem(SURGICAL_STORAGE_KEY, JSON.stringify(surgicalRecords));
+        } catch (err) {}
+      }
+
+      function saveSurgicalStaffName(name) {
+        var clean = String(name || '').trim();
+        if (!clean) return;
+        var exists = surgicalSavedStaff.some(function (s) { return s.toLowerCase() === clean.toLowerCase(); });
+        if (!exists) {
+          surgicalSavedStaff.push(clean);
+          try { localStorage.setItem(SURGICAL_STAFF_KEY, JSON.stringify(surgicalSavedStaff)); } catch (err) {}
+        }
+      }
+
+      function isSurgicalLowStock(item) {
+        var qty = Number(item.qty);
+        if (isNaN(qty)) qty = 0;
+        if (item.category === 'TABLET') return qty < 30;
+        return qty < 1;
+      }
+
+      function isSurgicalExpiringSoon(item) {
+        if (!item || !item.expiryDate) return false;
+        var exp = new Date(item.expiryDate + 'T00:00:00');
+        if (isNaN(exp.getTime())) return false;
+        var ref = new Date('2026-12-26T00:00:00');
+        var sixMonthsLater = new Date(ref.getTime());
+        sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+        return exp <= sixMonthsLater;
+      }
+
+      function isSurgicalAlert(item) {
+        return isSurgicalLowStock(item) || isSurgicalExpiringSoon(item);
+      }
+
+      function resetSurgicalForm() {
+        surgicalEditingId = null;
+        document.getElementById('surgical-form').reset();
+        document.getElementById('surg-date').value = '2026-12-26';
+        document.getElementById('surg-entry-date').value = '2026-12-26';
+        document.getElementById('surg-qty').value = 0;
+        document.getElementById('btn-surgical-submit').textContent = 'Save Entry';
+      }
+
+      function renderSurgicalView() {
+        var staffList = document.getElementById('surg-saved-staff');
+        if (staffList) {
+          staffList.innerHTML = surgicalSavedStaff.map(function (s) {
+            return '<option value="' + s.replace(/"/g, '&quot;') + '"></option>';
+          }).join('');
+        }
+
+        var lowTotalCount = surgicalRecords.filter(isSurgicalAlert).length;
+        var menuBadge = document.getElementById('menu-surgical-alert-badge');
+        if (menuBadge) menuBadge.textContent = lowTotalCount + ' Alert' + (lowTotalCount === 1 ? '' : 's');
+        var navBadge = document.getElementById('nav-surgical-alert-badge');
+        if (navBadge) navBadge.textContent = String(lowTotalCount);
+
+        var q = (document.getElementById('surgical-search').value || '').trim().toUpperCase();
+        var flt = document.getElementById('surgical-filter').value || 'ALL';
+        var filtered = surgicalRecords.filter(function (item) {
+          var low = isSurgicalLowStock(item);
+          var expSoon = isSurgicalExpiringSoon(item);
+          var alertAny = low || expSoon;
+          if (flt === 'LOW' && !alertAny) return false;
+          if (flt === 'EXP' && !expSoon) return false;
+          if (flt === 'OK' && alertAny) return false;
+          if (!q) return true;
+          return (item.name + ' ' + item.staff + ' ' + item.category).toUpperCase().indexOf(q) !== -1;
+        });
+
+        var kpiLow = filtered.filter(isSurgicalAlert).length;
+        document.getElementById('surg-kpi-total').textContent = String(filtered.length);
+        document.getElementById('surg-kpi-low').textContent = String(kpiLow);
+        document.getElementById('surg-kpi-ok').textContent = String(filtered.length - kpiLow);
+
+        var box = document.getElementById('surgical-log-container');
+        if (!filtered.length) {
+          box.innerHTML = '<div style="text-align:center;color:#64748B;padding:18px 0;">No surgical or clinic drug entries recorded yet.</div>';
+          return;
+        }
+
+        box.innerHTML = '<table class="report-table">' +
+          '<thead><tr>' +
+            '<th>#</th><th>Date</th><th>Type</th><th>Tablet / Item Name</th><th>Qty Today (Editable)</th>' +
+            '<th>First Expiry Date</th><th>Order Notification</th><th>Entry Made By</th><th>Actions</th>' +
+          '</tr></thead><tbody>' +
+          filtered.map(function (item, idx) {
+            var low = isSurgicalLowStock(item);
+            var expSoon = isSurgicalExpiringSoon(item);
+            var hasAlert = low || expSoon;
+            var rowStyle = hasAlert ? 'background:#FEF2F2;' : 'background:#FFFFFF;';
+            var badges = [];
+            if (low) {
+              badges.push('<span style="background:#F31D11;color:#FFFFFF;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap;display:inline-block;">ORDER NEEDED (' + (item.category === 'TABLET' ? '&lt;30' : '&lt;1') + ')</span>');
+            }
+            if (expSoon) {
+              badges.push('<span style="background:#DC2626;color:#FFFFFF;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap;display:inline-block;">EXP &lt; 6 MONTHS</span>');
+            }
+            var statusHtml = badges.length
+              ? '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' + badges.join('') + '</div>'
+              : '<span style="background:#DCFCE7;color:#166534;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap;">IN STOCK</span>';
+            var expCellStyle = expSoon ? 'color:#B91C1C;font-weight:800;white-space:nowrap;' : 'white-space:nowrap;';
+            return '<tr style="' + rowStyle + '">' +
+              '<td class="font-mono-code">' + (idx + 1) + '</td>' +
+              '<td class="font-mono-code" style="white-space:nowrap;">' + fmtDate(item.date) + '</td>' +
+              '<td style="font-size:11px;font-weight:800;">' + (item.category === 'TABLET' ? 'Tablet' : 'Other/Brace') + '</td>' +
+              '<td><strong>' + item.name + '</strong></td>' +
+              '<td><input type="number" min="0" value="' + item.qty + '" data-surg-qty-id="' + item.id + '" class="input-control font-mono-code" style="width:82px;padding:4px 8px;' + (low ? 'border-color:#F31D11;color:#B91C1C;font-weight:800;' : '') + '" /></td>' +
+              '<td class="font-mono-code" style="' + expCellStyle + '">' + (item.expiryDate ? fmtDate(item.expiryDate) : '-') + '</td>' +
+              '<td>' + statusHtml + '</td>' +
+              '<td style="white-space:nowrap;"><strong>' + (item.staff || '-') + '</strong><br/><span class="font-mono-code" style="font-size:10px;color:#64748B;">' + (item.entryDate ? fmtDate(item.entryDate) : '') + '</span></td>' +
+              '<td style="white-space:nowrap;">' +
+                '<button type="button" class="btn btn-secondary" data-surg-edit="' + item.id + '" style="padding:4px 8px;font-size:11px;margin-right:4px;">Edit</button>' +
+                '<button type="button" class="btn btn-secondary" data-surg-del="' + item.id + '" style="padding:4px 8px;font-size:11px;color:#DC2626;border-color:#FECACA;background:#FEF2F2;">Del</button>' +
+              '</td>' +
+            '</tr>';
+          }).join('') + '</tbody></table>';
+      }
+
+      function exportSurgicalLogAsJpeg(onAfterDownload) {
+        if (!surgicalRecords.length) {
+          showToast('No surgical or clinic drug entries to export.');
+          return;
+        }
+        showToast('Generating full uncropped JPEG of Surgical & Clinic Drugs log...');
+
+        // Export ALL records currently matching search/filter (or all records if none hidden)
+        var q = (document.getElementById('surgical-search') ? document.getElementById('surgical-search').value : '').trim().toUpperCase();
+        var flt = (document.getElementById('surgical-filter') ? document.getElementById('surgical-filter').value : 'ALL') || 'ALL';
+        var exportRows = surgicalRecords.filter(function (item) {
+          var low = isSurgicalLowStock(item);
+          var expSoon = isSurgicalExpiringSoon(item);
+          var alertAny = low || expSoon;
+          if (flt === 'LOW' && !alertAny) return false;
+          if (flt === 'EXP' && !expSoon) return false;
+          if (flt === 'OK' && alertAny) return false;
+          if (!q) return true;
+          return (item.name + ' ' + item.staff + ' ' + item.category).toUpperCase().indexOf(q) !== -1;
+        });
+        if (!exportRows.length) exportRows = surgicalRecords.slice();
+
+        var totalItems = exportRows.length;
+        var alertCount = exportRows.filter(isSurgicalAlert).length;
+        var okCount = totalItems - alertCount;
+
+        // Build a pure, self-contained HTML5 Canvas table so NOTHING is ever cropped by viewport/scrollbars
+        var scale = 2;
+        var padX = 28;
+        var padTop = 26;
+        var colWidths = [42, 96, 92, 230, 84, 108, 170, 150]; // sum = 972
+        var headers = ['#', 'DATE', 'TYPE', 'TABLET / ITEM NAME', 'QTY', 'FIRST EXPIRY', 'ORDER NOTIFICATION', 'ENTRY MADE BY'];
+        var tableWidth = colWidths.reduce(function (a, b) { return a + b; }, 0);
+        var canvasWidth = tableWidth + padX * 2;
+
+        function wrapTextLines(ctx, text, maxWidth) {
+          var words = String(text || '-').split(/\s+/);
+          var lines = [];
+          var line = '';
+          for (var i = 0; i < words.length; i++) {
+            var test = line ? (line + ' ' + words[i]) : words[i];
+            if (ctx.measureText(test).width > maxWidth && line) {
+              lines.push(line);
+              line = words[i];
+            } else {
+              line = test;
+            }
+          }
+          if (line) lines.push(line);
+          return lines.length ? lines : ['-'];
+        }
+
+        // Measure dynamic row heights first using a temp canvas
+        var mCanvas = document.createElement('canvas');
+        var mCtx = mCanvas.getContext('2d');
+        mCtx.font = 'bold 12px Arial, sans-serif';
+
+        var rowData = exportRows.map(function (item, idx) {
+          var low = isSurgicalLowStock(item);
+          var expSoon = isSurgicalExpiringSoon(item);
+          var hasAlert = low || expSoon;
+          var nameLines = wrapTextLines(mCtx, item.name || '-', colWidths[3] - 16);
+          var statusParts = [];
+          if (low) statusParts.push('ORDER NEEDED (' + (item.category === 'TABLET' ? '<30' : '<1') + ')');
+          if (expSoon) statusParts.push('EXP < 6 MONTHS');
+          if (!statusParts.length) statusParts.push('IN STOCK');
+          var staffLine1 = item.staff || '-';
+          var staffLine2 = item.entryDate ? fmtDate(item.entryDate) : '';
+          var maxLines = Math.max(nameLines.length, statusParts.length, staffLine2 ? 2 : 1, 1);
+          var rowHeight = Math.max(38, maxLines * 18 + 14);
+          return {
+            idx: idx + 1,
+            date: fmtDate(item.date),
+            type: item.category === 'TABLET' ? 'Tablet' : 'Other/Brace',
+            nameLines: nameLines,
+            qty: String(item.qty),
+            expiry: item.expiryDate ? fmtDate(item.expiryDate) : '-',
+            statusParts: statusParts,
+            staffLine1: staffLine1,
+            staffLine2: staffLine2,
+            low: low,
+            expSoon: expSoon,
+            hasAlert: hasAlert,
+            height: rowHeight
+          };
+        });
+
+        var headerSectionH = 128;
+        var tableHeaderH = 38;
+        var totalRowsH = rowData.reduce(function (s, r) { return s + r.height; }, 0);
+        var footerH = 36;
+        var canvasHeight = padTop + headerSectionH + tableHeaderH + totalRowsH + footerH;
+
+        var canvas = document.createElement('canvas');
+        canvas.width = canvasWidth * scale;
+        canvas.height = canvasHeight * scale;
+        var ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        // Background
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        // Top split brand bar
+        ctx.fillStyle = '#0B9B2E';
+        ctx.fillRect(0, 0, canvasWidth / 2, 6);
+        ctx.fillStyle = '#F31D11';
+        ctx.fillRect(canvasWidth / 2, 0, canvasWidth / 2, 6);
+
+        var y = padTop;
+        // Title
+        ctx.font = 'bold 22px Arial, sans-serif';
+        ctx.fillStyle = '#0B9B2E';
+        ctx.fillText('Med', padX, y + 18);
+        var medW = ctx.measureText('Med').width;
+        ctx.fillStyle = '#F31D11';
+        ctx.fillText('ASIA', padX + medW, y + 18);
+        var asiaW = ctx.measureText('ASIA').width;
+        ctx.fillStyle = '#0F172A';
+        ctx.fillText(' — Surgical & Clinic Drugs Log', padX + medW + asiaW, y + 18);
+
+        ctx.font = '12px Arial, sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.fillText('1/681, Valaiyapathy Salai, JJ Nagar, Mogappair, Chennai - 600037 • Ph: 090428 69392', padX, y + 38);
+
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 12px Arial, sans-serif';
+        ctx.fillStyle = '#334155';
+        ctx.fillText('Exported: ' + fmtDate('2026-12-26'), canvasWidth - padX, y + 18);
+        ctx.textAlign = 'left';
+
+        y += 54;
+        // KPI boxes
+        var kpiW = (tableWidth - 24) / 3;
+        var kpis = [
+          { label: 'TOTAL ITEMS', val: String(totalItems), bg: '#F8FAFC', border: '#CBD5E1', txt: '#0F172A' },
+          { label: 'RED ALERTS (LOW STOCK / EXP < 6M)', val: String(alertCount), bg: '#FEF2F2', border: '#FECACA', txt: '#B91C1C' },
+          { label: 'SUFFICIENT STOCK', val: String(okCount), bg: '#ECFDF5', border: '#A7F3D0', txt: '#065F46' }
+        ];
+        kpis.forEach(function (k, i) {
+          var kx = padX + i * (kpiW + 12);
+          ctx.fillStyle = k.bg;
+          ctx.fillRect(kx, y, kpiW, 56);
+          ctx.strokeStyle = k.border;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(kx, y, kpiW, 56);
+          ctx.font = 'bold 10px Arial, sans-serif';
+          ctx.fillStyle = k.txt;
+          ctx.fillText(k.label, kx + 12, y + 20);
+          ctx.font = 'bold 20px Arial, sans-serif';
+          ctx.fillText(k.val, kx + 12, y + 44);
+        });
+
+        y += 74;
+        // Table Header
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(padX, y, tableWidth, tableHeaderH);
+        ctx.font = 'bold 11px Arial, sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        var cx = padX;
+        headers.forEach(function (h, i) {
+          ctx.fillText(h, cx + 8, y + 23);
+          cx += colWidths[i];
+        });
+        y += tableHeaderH;
+
+        // Table Rows
+        rowData.forEach(function (r) {
+          ctx.fillStyle = r.hasAlert ? '#FEF2F2' : '#FFFFFF';
+          ctx.fillRect(padX, y, tableWidth, r.height);
+          ctx.strokeStyle = r.hasAlert ? '#FCA5A5' : '#CBD5E1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(padX, y, tableWidth, r.height);
+
+          var x = padX;
+          // Col 0: #
+          ctx.font = 'bold 12px monospace';
+          ctx.fillStyle = '#334155';
+          ctx.fillText(String(r.idx), x + 8, y + 23);
+          x += colWidths[0];
+
+          // Col 1: Date
+          ctx.font = '12px monospace';
+          ctx.fillStyle = '#0F172A';
+          ctx.fillText(r.date, x + 8, y + 23);
+          x += colWidths[1];
+
+          // Col 2: Type
+          ctx.font = 'bold 11px Arial, sans-serif';
+          ctx.fillStyle = '#334155';
+          ctx.fillText(r.type, x + 8, y + 23);
+          x += colWidths[2];
+
+          // Col 3: Name (wrapped)
+          ctx.font = 'bold 12px Arial, sans-serif';
+          ctx.fillStyle = '#0F172A';
+          r.nameLines.forEach(function (ln, li) {
+            ctx.fillText(ln, x + 8, y + 22 + li * 17);
+          });
+          x += colWidths[3];
+
+          // Col 4: Qty
+          ctx.font = 'bold 13px monospace';
+          ctx.fillStyle = r.low ? '#B91C1C' : '#0F172A';
+          ctx.fillText(r.qty, x + 10, y + 23);
+          x += colWidths[4];
+
+          // Col 5: Expiry
+          ctx.font = r.expSoon ? 'bold 12px monospace' : '12px monospace';
+          ctx.fillStyle = r.expSoon ? '#B91C1C' : '#0F172A';
+          ctx.fillText(r.expiry, x + 8, y + 23);
+          x += colWidths[5];
+
+          // Col 6: Order Notification badges
+          r.statusParts.forEach(function (sp, si) {
+            var isBad = r.hasAlert;
+            ctx.fillStyle = isBad ? '#DC2626' : '#DCFCE7';
+            ctx.fillRect(x + 8, y + 8 + si * 20, colWidths[6] - 18, 17);
+            ctx.font = 'bold 9.5px Arial, sans-serif';
+            ctx.fillStyle = isBad ? '#FFFFFF' : '#166534';
+            ctx.fillText(sp, x + 14, y + 20 + si * 20);
+          });
+          x += colWidths[6];
+
+          // Col 7: Entry Made By
+          ctx.font = 'bold 12px Arial, sans-serif';
+          ctx.fillStyle = '#0F172A';
+          ctx.fillText(r.staffLine1, x + 8, y + 20);
+          if (r.staffLine2) {
+            ctx.font = '10px monospace';
+            ctx.fillStyle = '#64748B';
+            ctx.fillText(r.staffLine2, x + 8, y + 34);
+          }
+
+          y += r.height;
+        });
+
+        // Footer
+        ctx.font = '10px Arial, sans-serif';
+        ctx.fillStyle = '#64748B';
+        ctx.fillText('Med ASIA Pharmacy • Full uncropped export (' + totalItems + ' item(s))', padX, y + 22);
+
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+        var filename = 'MedASIA_Surgical_Clinic_Drugs_' + fmtCompact('2026-12-26') + '.jpg';
+        var a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('Downloaded full uncropped JPEG log: ' + filename);
+        if (onAfterDownload) onAfterDownload(filename);
+      }
+
+      document.getElementById('surgical-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var isEdit = Boolean(surgicalEditingId);
+        var id = isEdit ? surgicalEditingId : ('SG' + Date.now());
+        var obj = {
+          id: id,
+          date: document.getElementById('surg-date').value || '2026-12-26',
+          category: document.getElementById('surg-category').value || 'TABLET',
+          name: document.getElementById('surg-name').value.trim().toUpperCase(),
+          qty: Math.max(0, Number(document.getElementById('surg-qty').value) || 0),
+          expiryDate: document.getElementById('surg-expiry').value || '',
+          staff: document.getElementById('surg-staff').value.trim(),
+          entryDate: document.getElementById('surg-entry-date').value || '2026-12-26'
+        };
+        if (isEdit) {
+          var idx = surgicalRecords.findIndex(function (r) { return r.id === id; });
+          if (idx !== -1) surgicalRecords[idx] = obj;
+          else surgicalRecords.unshift(obj);
+        } else {
+          surgicalRecords.unshift(obj);
+        }
+        saveSurgicalStaffName(obj.staff);
+        persistSurgicalData();
+        resetSurgicalForm();
+        renderSurgicalView();
+        showToast((isEdit ? 'Updated ' : 'Saved ') + obj.name + ' in Surgical & Clinic Drugs.');
+      });
+
+      document.getElementById('btn-surgical-clear').addEventListener('click', resetSurgicalForm);
+      document.getElementById('surgical-search').addEventListener('input', renderSurgicalView);
+      document.getElementById('surgical-filter').addEventListener('change', renderSurgicalView);
+      document.getElementById('btn-surgical-export-jpeg').addEventListener('click', function () {
+        exportSurgicalLogAsJpeg();
+      });
+      document.getElementById('btn-surgical-whatsapp').addEventListener('click', function () {
+        exportSurgicalLogAsJpeg(function (filename) {
+          var lowItems = surgicalRecords.filter(isSurgicalLowStock);
+          var summary = 'Med ASIA Pharmacy - Surgical & Clinic Drugs Log (' + fmtDate('2026-12-26') + ')\n' +
+            'Total Items: ' + surgicalRecords.length + ' | Low Stock Alerts: ' + lowItems.length + '\n';
+          if (lowItems.length) {
+            summary += 'Order Needed:\n' + lowItems.map(function (it) {
+              return '- ' + it.name + ' (Qty: ' + it.qty + ', Exp: ' + (it.expiryDate ? fmtDate(it.expiryDate) : '-') + ')';
+            }).join('\n') + '\n';
+          }
+          summary += 'JPEG downloaded as "' + filename + '". Please attach it in WhatsApp.';
+          window.open('https://wa.me/?text=' + encodeURIComponent(summary), '_blank', 'noopener');
+        });
+      });
+
+      document.addEventListener('change', function (e) {
+        var qtyInput = e.target.closest('[data-surg-qty-id]');
+        if (qtyInput) {
+          var qid = qtyInput.getAttribute('data-surg-qty-id');
+          var newQty = Math.max(0, Number(qtyInput.value) || 0);
+          var rec = surgicalRecords.find(function (r) { return r.id === qid; });
+          if (rec) {
+            rec.qty = newQty;
+            persistSurgicalData();
+            renderSurgicalView();
+            showToast('Updated quantity for ' + rec.name + ' to ' + newQty + '.');
+          }
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        var sEdit = e.target.closest('[data-surg-edit]');
+        if (sEdit) {
+          var eid = sEdit.getAttribute('data-surg-edit');
+          var item = surgicalRecords.find(function (r) { return r.id === eid; });
+          if (item) {
+            surgicalEditingId = item.id;
+            document.getElementById('surg-date').value = item.date || '2026-12-26';
+            document.getElementById('surg-category').value = item.category || 'TABLET';
+            document.getElementById('surg-name').value = item.name || '';
+            document.getElementById('surg-qty').value = item.qty;
+            document.getElementById('surg-expiry').value = item.expiryDate || '';
+            document.getElementById('surg-staff').value = item.staff || '';
+            document.getElementById('surg-entry-date').value = item.entryDate || '2026-12-26';
+            document.getElementById('btn-surgical-submit').textContent = 'Update Entry';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          return;
+        }
+        var sDel = e.target.closest('[data-surg-del]');
+        if (sDel) {
+          var did = sDel.getAttribute('data-surg-del');
+          if (window.confirm('Delete this surgical/clinic drug entry?')) {
+            surgicalRecords = surgicalRecords.filter(function (r) { return r.id !== did; });
+            persistSurgicalData();
+            renderSurgicalView();
+            showToast('Deleted surgical/clinic drug entry.');
+          }
+        }
+      });
+
+      loadSurgicalData();
+      renderSurgicalView();
+      loadClinicDoctors();
+      loadClinicRecords();
+      renderClinicView();
       initPinGate();
       loadRecords();
       addMedicineRow({ freq: 'BD' });
