@@ -461,10 +461,12 @@
           <button type="button" id="nav-btn-ledger" data-action="view" data-view="ledger" class="nav-pill">03 &bull; Daily Ledger</button>
           <button type="button" id="nav-btn-loyalty" data-action="view" data-view="loyalty" class="nav-pill">04 &bull; LOYALTY BONUS</button>
           <button type="button" id="nav-btn-customers" data-action="view" data-view="customers" class="nav-pill">05 &bull; Customer Categories</button>
+          <button type="button" id="nav-btn-newstars" data-action="view" data-view="newstars" class="nav-pill">06 &bull; New Star Customers</button>
           <button type="button" id="nav-btn-monthly" data-action="view" data-view="monthly" class="nav-pill">07 &bull; Export Summary</button>
           <button type="button" id="nav-btn-topsold" data-action="view" data-view="topsold" class="nav-pill">08 &bull; Most Sold Tablets</button>
           <button type="button" id="nav-btn-clinic" data-action="view" data-view="clinic" class="nav-pill">09 &bull; Clinic</button>
-          <button type="button" id="nav-btn-surgical" data-action="view" data-view="surgical" class="nav-pill">10 &bull; Surgical &amp; Clinic Drugs <span id="nav-surgical-alert-badge" class="alert-count-pill">0</span></button>
+          <button type="button" id="nav-btn-clinic-review" data-action="view" data-view="clinic-review" class="nav-pill">10 &bull; Clinic Review <span id="nav-clinic-review-badge" class="alert-count-pill">0</span></button>
+          <button type="button" id="nav-btn-surgical" data-action="view" data-view="surgical" class="nav-pill">11 &bull; Surgical &amp; Clinic Drugs <span id="nav-surgical-alert-badge" class="alert-count-pill">0</span></button>
         </div>
       </div>
     </header>
@@ -562,6 +564,18 @@
             <div class="bento-foot" style="color:#0369A1;"><span>Browse Customer Profiles</span><span>&rarr;</span></div>
           </button>
 
+          <button type="button" data-action="view" data-view="newstars" class="bento-btn export-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num">06</div>
+                <span id="menu-newstars-badge" style="font-size:11px;font-weight:800;background:#FEF3C7;color:#92400E;padding:4px 10px;border-radius:999px;border:1px solid #FDE68A;">Date-Wise Stars</span>
+              </div>
+              <div class="bento-title">6. New Star Customers</div>
+              <div class="bento-desc">Find customers who newly reached Silver, Gold, or Platinum Star status on a specific date or date range, grouped by tier.</div>
+            </div>
+            <div class="bento-foot"><span>Open New Star Customers</span><span>&rarr;</span></div>
+          </button>
+
           <button type="button" data-action="view" data-view="monthly" class="bento-btn">
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -598,13 +612,25 @@
             <div class="bento-foot" style="color:#0F766E;"><span>Open Clinic</span><span>&rarr;</span></div>
           </button>
 
+          <button type="button" data-action="view" data-view="clinic-review" class="bento-btn">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="bento-num" style="background:#E0F2FE;color:#0369A1;">10</div>
+                <span id="menu-clinic-review-badge" style="font-size:11px;font-weight:800;background:#0284C7;color:#FFFFFF;padding:4px 10px;border-radius:999px;">0 Upcoming</span>
+              </div>
+              <div class="bento-title">10. Clinic Review</div>
+              <div class="bento-desc">See patients due for review tomorrow &amp; day after, tick WhatsApp reminder sent, mark Came / Didn't Come, and reschedule missed reviews after 9 PM.</div>
+            </div>
+            <div class="bento-foot" style="color:#0369A1;"><span>Open Clinic Review</span><span>&rarr;</span></div>
+          </button>
+
           <button type="button" data-action="view" data-view="surgical" class="bento-btn alert-card">
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div class="bento-num">10</div>
+                <div class="bento-num">11</div>
                 <span id="menu-surgical-alert-badge" style="font-size:11px;font-weight:800;background:#F31D11;color:#FFFFFF;padding:4px 10px;border-radius:999px;">0 Low Stock</span>
               </div>
-              <div class="bento-title">10. Surgical and Clinic Drugs</div>
+              <div class="bento-title">11. Surgical and Clinic Drugs</div>
               <div class="bento-desc">Track surgical items &amp; clinic drugs with editable/deletable logs, first expiry dates, red low-stock order alerts, staff name, and JPEG export for WhatsApp.</div>
             </div>
             <div class="bento-foot"><span>Open Surgical &amp; Clinic Drugs</span><span>&rarr;</span></div>
@@ -888,7 +914,62 @@
         <div id="customers-grid-container" class="grid-3"></div>
       </section>
 
-      <!-- 06. LAST MONTH EXPORT VIEW -->
+      <!-- 06. NEW STAR CUSTOMERS (DATE-WISE BY CATEGORY) -->
+      <section id="view-newstars" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#B45309;">06 &bull; Loyalty Milestones</div>
+              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">New Star Customers (Date-Wise)</h2>
+              <p style="margin:4px 0 0;font-size:13px;color:#475569;">Filter by date or date range to see patients who newly reached <strong>Silver Star (5%)</strong>, <strong>Gold Star (10%)</strong>, or <strong>Platinum Star (15%)</strong> in their respective categories.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+              <div>
+                <label class="field-label" for="ns-from-date">From Date</label>
+                <input type="date" id="ns-from-date" class="input-control font-mono-code" style="width:155px;" />
+              </div>
+              <div>
+                <label class="field-label" for="ns-to-date">To Date</label>
+                <input type="date" id="ns-to-date" class="input-control font-mono-code" style="width:155px;" />
+              </div>
+              <button type="button" id="btn-ns-apply" class="btn btn-dark">Filter Dates</button>
+              <button type="button" id="btn-ns-all" class="btn btn-secondary">All Dates</button>
+            </div>
+          </div>
+
+          <div class="kpi-row" style="margin-top:14px;">
+            <div class="kpi-box" style="flex:1;min-width:150px;">
+              <div class="kpi-label">New Silver Stars (5%)</div>
+              <div id="ns-kpi-silver" class="kpi-val font-mono-code">0</div>
+            </div>
+            <div class="kpi-box amber" style="flex:1;min-width:150px;">
+              <div class="kpi-label">New Gold Stars (10%)</div>
+              <div id="ns-kpi-gold" class="kpi-val font-mono-code">0</div>
+            </div>
+            <div class="kpi-box sky" style="flex:1;min-width:150px;">
+              <div class="kpi-label">New Platinum Stars (15%)</div>
+              <div id="ns-kpi-platinum" class="kpi-val font-mono-code">0</div>
+            </div>
+            <div class="kpi-box green" style="flex:1;min-width:150px;">
+              <div class="kpi-label">Total Milestones Shown</div>
+              <div id="ns-kpi-total" class="kpi-val font-mono-code">0</div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:#64748B;">Category Filter:</span>
+            <button type="button" data-ns-cat="ALL" class="nav-pill active">All Categories</button>
+            <button type="button" data-ns-cat="SILVER" class="nav-pill"><span class="loyalty-star-silver" style="font-size:14px;">&#9733;</span> Silver Star</button>
+            <button type="button" data-ns-cat="GOLD" class="nav-pill"><span class="loyalty-star-gold" style="font-size:14px;">&#9733;</span> Gold Star</button>
+            <button type="button" data-ns-cat="PLATINUM" class="nav-pill"><span class="loyalty-star-platinum" style="font-size:14px;">&#9733;</span> Platinum Star</button>
+            <input type="text" id="ns-search" placeholder="Search name or mobile..." class="input-control" style="width:210px;margin-left:auto;" />
+          </div>
+        </div>
+
+        <div id="newstars-results-container"></div>
+      </section>
+
+      <!-- 07. EXPORT SUMMARY VIEW -->
       <section id="view-monthly" class="hidden">
         <div class="card" style="margin-bottom:16px;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
@@ -1164,12 +1245,72 @@
         </div>
       </section>
 
-      <!-- 10. SURGICAL AND CLINIC DRUGS VIEW -->
+      <!-- 10. CLINIC REVIEW VIEW -->
+      <section id="view-clinic-review" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0369A1;">10 &bull; Clinic Follow-Up Tracker</div>
+              <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Clinic Review</h2>
+              <div style="font-size:12px;color:#64748B;margin-top:4px;">Shows patients due for review <strong>next day</strong> and <strong>next next day</strong>. Tick WhatsApp informed, mark <strong>Came</strong> or <strong>Didn't Come</strong>, and set a new review date after 9 PM if they didn't come.</div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+              <div>
+                <label class="field-label" for="review-ref-date">Today's Reference Date</label>
+                <input type="date" id="review-ref-date" class="input-control font-mono-code" style="width:165px;" />
+              </div>
+              <button type="button" id="btn-review-refresh" class="btn btn-dark">Refresh</button>
+            </div>
+          </div>
+
+          <div class="kpi-row" style="margin-top:14px;">
+            <div class="kpi-box sky" style="flex:1;min-width:150px;">
+              <div class="kpi-label">Next Day Reviews</div>
+              <div id="rev-kpi-tomorrow" class="kpi-val font-mono-code">0</div>
+            </div>
+            <div class="kpi-box amber" style="flex:1;min-width:150px;">
+              <div class="kpi-label">Next Next Day Reviews</div>
+              <div id="rev-kpi-dayafter" class="kpi-val font-mono-code">0</div>
+            </div>
+            <div class="kpi-box green" style="flex:1;min-width:150px;">
+              <div class="kpi-label">WhatsApp Informed</div>
+              <div id="rev-kpi-wa" class="kpi-val font-mono-code">0</div>
+            </div>
+            <div class="kpi-box" style="flex:1;min-width:150px;">
+              <div class="kpi-label">Came / Didn't Come</div>
+              <div id="rev-kpi-attendance" class="kpi-val font-mono-code">0 / 0</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="clinic-review-time-banner" class="card" style="margin-bottom:14px;padding:12px 16px;background:#F0F9FF;border-color:#BAE6FD;font-size:12px;font-weight:700;color:#075985;"></div>
+
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+            <div style="font-size:16px;font-weight:800;">Upcoming Review List</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="review-scope-filter" class="input-control" style="width:210px;">
+                <option value="UPCOMING">Next Day &amp; Next Next Day</option>
+                <option value="TOMORROW">Next Day Only</option>
+                <option value="DAYAFTER">Next Next Day Only</option>
+                <option value="ALL">All Patients with Review Date</option>
+              </select>
+              <input type="text" id="review-search" placeholder="Search patient, mobile, doctor..." class="input-control" style="width:210px;" />
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <div id="clinic-review-table-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. SURGICAL AND CLINIC DRUGS VIEW -->
       <section id="view-surgical" class="hidden">
         <div class="card" style="margin-bottom:16px;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
             <div>
-              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#B91C1C;">10 &bull; Stock &amp; Order Log</div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#B91C1C;">11 &bull; Stock &amp; Order Log</div>
               <h2 style="margin:2px 0 0;font-size:22px;font-weight:800;">Surgical and Clinic Drugs</h2>
               <div style="font-size:12px;color:#64748B;">Order alert turns <strong>RED</strong> when quantity is &lt; 30 for tablets, &lt; 1 for other items (like braces), or <strong>expiry date is less than 6 months</strong>.</div>
             </div>
@@ -1518,7 +1659,7 @@
       }
 
       function switchView(viewName) {
-        var views = ['menu', 'entry', 'alerts', 'ledger', 'loyalty', 'customers', 'monthly', 'topsold', 'clinic', 'surgical'];
+        var views = ['menu', 'entry', 'alerts', 'ledger', 'loyalty', 'customers', 'newstars', 'monthly', 'topsold', 'clinic', 'clinic-review', 'surgical'];
         views.forEach(function (v) {
           var el = document.getElementById('view-' + v);
           if (el) el.classList.toggle('hidden', v !== viewName);
@@ -2547,6 +2688,7 @@
         renderMonthlyExportView();
         renderLoyaltyBonusView();
         renderTopSoldView();
+        renderNewStarCustomersView();
       }
 
       function renderTopSoldView() {
@@ -2682,6 +2824,205 @@
           };
         });
       }
+
+      var newStarsCatFilter = 'ALL';
+
+      function computeStarMilestones() {
+        // Sort all bills chronologically (oldest to newest) to detect the exact date each customer reaches Silver / Gold / Platinum
+        var sorted = records.slice().sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+          return String(a.id || '').localeCompare(String(b.id || ''));
+        });
+
+        var state = {};
+        var milestones = [];
+
+        sorted.forEach(function (r) {
+          var key = (r.mobile && r.mobile.length >= 6) ? r.mobile : r.name;
+          if (!state[key]) {
+            state[key] = {
+              name: r.name,
+              mobile: r.mobile,
+              gender: r.gender || '',
+              visits: 0,
+              totalNet: 0,
+              monthTotals: {},
+              reachedSilver: false,
+              reachedGold: false,
+              reachedPlatinum: false
+            };
+          }
+          var s = state[key];
+          s.name = r.name || s.name;
+          s.mobile = r.mobile || s.mobile;
+          s.gender = r.gender || s.gender;
+          s.visits += 1;
+          var amt = Number(r.net) || 0;
+          s.totalNet += amt;
+          var ym = String(r.date || REFERENCE_TODAY).slice(0, 7);
+          s.monthTotals[ym] = (s.monthTotals[ym] || 0) + amt;
+
+          var monthlyOrderCount = 0;
+          Object.keys(s.monthTotals).forEach(function (mKey) {
+            if (s.monthTotals[mKey] > 2000) monthlyOrderCount += 1;
+          });
+
+          if (!s.reachedSilver && s.visits === 2) {
+            s.reachedSilver = true;
+            milestones.push({
+              date: r.date,
+              billId: r.id,
+              tier: 'SILVER',
+              tierLabel: 'Silver Star (5%)',
+              reason: '2nd Visit',
+              name: s.name,
+              mobile: s.mobile,
+              gender: s.gender,
+              visits: s.visits,
+              totalNet: s.totalNet,
+              monthlyOrderCount: monthlyOrderCount
+            });
+          }
+
+          if (!s.reachedGold && (monthlyOrderCount === 2 || s.visits >= 3)) {
+            s.reachedGold = true;
+            milestones.push({
+              date: r.date,
+              billId: r.id,
+              tier: 'GOLD',
+              tierLabel: 'Gold Star (10%)',
+              reason: monthlyOrderCount === 2 ? '2 Monthly Orders (>Rs.2,000)' : (s.visits + ' Visits'),
+              name: s.name,
+              mobile: s.mobile,
+              gender: s.gender,
+              visits: s.visits,
+              totalNet: s.totalNet,
+              monthlyOrderCount: monthlyOrderCount
+            });
+          }
+
+          if (!s.reachedPlatinum && (monthlyOrderCount > 2 || s.visits > 5)) {
+            s.reachedPlatinum = true;
+            milestones.push({
+              date: r.date,
+              billId: r.id,
+              tier: 'PLATINUM',
+              tierLabel: 'Platinum Star (15%)',
+              reason: monthlyOrderCount > 2 ? (monthlyOrderCount + ' Monthly Orders (>Rs.2,000)') : (s.visits + ' Visits'),
+              name: s.name,
+              mobile: s.mobile,
+              gender: s.gender,
+              visits: s.visits,
+              totalNet: s.totalNet,
+              monthlyOrderCount: monthlyOrderCount
+            });
+          }
+        });
+
+        // Sort newest date first
+        milestones.sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          var rank = { PLATINUM: 3, GOLD: 2, SILVER: 1 };
+          return (rank[b.tier] || 0) - (rank[a.tier] || 0);
+        });
+        return milestones;
+      }
+
+      function renderNewStarCustomersView() {
+        var box = document.getElementById('newstars-results-container');
+        if (!box) return;
+
+        var fromIso = (document.getElementById('ns-from-date') && document.getElementById('ns-from-date').value) || '';
+        var toIso = (document.getElementById('ns-to-date') && document.getElementById('ns-to-date').value) || '';
+        var q = (document.getElementById('ns-search') ? document.getElementById('ns-search').value : '').trim().toUpperCase();
+
+        var allMilestones = computeStarMilestones();
+        var filtered = allMilestones.filter(function (m) {
+          if (fromIso && m.date < fromIso) return false;
+          if (toIso && m.date > toIso) return false;
+          if (newStarsCatFilter !== 'ALL' && m.tier !== newStarsCatFilter) return false;
+          if (q && (m.name + ' ' + m.mobile + ' ' + m.billId).toUpperCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        var silverList = filtered.filter(function (m) { return m.tier === 'SILVER'; });
+        var goldList = filtered.filter(function (m) { return m.tier === 'GOLD'; });
+        var platList = filtered.filter(function (m) { return m.tier === 'PLATINUM'; });
+
+        document.getElementById('ns-kpi-silver').textContent = String(silverList.length);
+        document.getElementById('ns-kpi-gold').textContent = String(goldList.length);
+        document.getElementById('ns-kpi-platinum').textContent = String(platList.length);
+        document.getElementById('ns-kpi-total').textContent = String(filtered.length);
+
+        var menuBadge = document.getElementById('menu-newstars-badge');
+        if (menuBadge) menuBadge.textContent = allMilestones.length + ' Milestone' + (allMilestones.length === 1 ? '' : 's');
+
+        if (!filtered.length) {
+          box.innerHTML = '<div class="card" style="text-align:center;color:#64748B;padding:24px;">No new star customer upgrades found for the selected date range and category.</div>';
+          return;
+        }
+
+        function buildTierBlock(title, badgeStyle, starClass, list) {
+          if (!list.length) return '';
+          return '<div class="card" style="margin-bottom:16px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+              '<div style="display:flex;align-items:center;gap:8px;">' +
+                '<span class="' + starClass + '">&#9733;</span>' +
+                '<h3 style="margin:0;font-size:17px;font-weight:800;">' + title + '</h3>' +
+              '</div>' +
+              '<span style="' + badgeStyle + 'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;">' + list.length + ' New</span>' +
+            '</div>' +
+            '<table class="report-table">' +
+              '<thead><tr><th>Date Reached</th><th>Bill ID</th><th>Customer Name &amp; Mobile</th><th>Reason / Milestone</th><th style="text-align:right;">Total Spend</th><th>WhatsApp</th></tr></thead>' +
+              '<tbody>' + list.map(function (m) {
+                var saluted = formatSalutedCustomerName(m.name, m.gender);
+                var waMsg = encodeURIComponent('Congratulations ' + saluted + '! From Med ASIA Pharmacy & Clinic (Mogappair). You have unlocked ' + m.tierLabel + ' status on ' + fmtDate(m.date) + ' (' + m.reason + '). Thank you for trusting us!');
+                return '<tr>' +
+                  '<td class="font-mono-code" style="font-weight:800;white-space:nowrap;">' + fmtDate(m.date) + '</td>' +
+                  '<td class="font-mono-code">' + m.billId + '</td>' +
+                  '<td><strong>' + m.name + '</strong><br/><span class="font-mono-code" style="font-size:11px;color:#475569;">' + (m.mobile || '-') + '</span></td>' +
+                  '<td>' + m.reason + '</td>' +
+                  '<td class="font-mono-code" style="text-align:right;font-weight:800;color:#0B9B2E;">₹' + m.totalNet + '</td>' +
+                  '<td>' + (m.mobile ? '<a href="https://wa.me/91' + m.mobile + '?text=' + waMsg + '" target="_blank" rel="noopener" class="btn btn-primary" style="padding:4px 9px;font-size:10px;">Send WA</a>' : '-') + '</td>' +
+                '</tr>';
+              }).join('') + '</tbody>' +
+            '</table>' +
+          '</div>';
+        }
+
+        var htmlOut = '';
+        if (newStarsCatFilter === 'ALL' || newStarsCatFilter === 'PLATINUM') {
+          htmlOut += buildTierBlock('Platinum Star (15% Discount)', 'background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;', 'loyalty-star-platinum', platList);
+        }
+        if (newStarsCatFilter === 'ALL' || newStarsCatFilter === 'GOLD') {
+          htmlOut += buildTierBlock('Gold Star (10% Discount)', 'background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;', 'loyalty-star-gold', goldList);
+        }
+        if (newStarsCatFilter === 'ALL' || newStarsCatFilter === 'SILVER') {
+          htmlOut += buildTierBlock('Silver Star (5% Discount)', 'background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;', 'loyalty-star-silver', silverList);
+        }
+        box.innerHTML = htmlOut;
+      }
+
+      document.getElementById('btn-ns-apply').addEventListener('click', renderNewStarCustomersView);
+      document.getElementById('btn-ns-all').addEventListener('click', function () {
+        document.getElementById('ns-from-date').value = '';
+        document.getElementById('ns-to-date').value = '';
+        document.getElementById('ns-search').value = '';
+        renderNewStarCustomersView();
+      });
+      document.getElementById('ns-from-date').addEventListener('change', renderNewStarCustomersView);
+      document.getElementById('ns-to-date').addEventListener('change', renderNewStarCustomersView);
+      document.getElementById('ns-search').addEventListener('input', renderNewStarCustomersView);
+      document.addEventListener('click', function (e) {
+        var nsCatBtn = e.target.closest('[data-ns-cat]');
+        if (nsCatBtn) {
+          newStarsCatFilter = nsCatBtn.getAttribute('data-ns-cat');
+          document.querySelectorAll('[data-ns-cat]').forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-ns-cat') === newStarsCatFilter);
+          });
+          renderNewStarCustomersView();
+        }
+      });
 
       function renderLoyaltyBonusView() {
         var container = document.getElementById('loyalty-results-container');
@@ -4799,11 +5140,237 @@
         }
       });
 
+      function getSystemTodayIso() {
+        var now = new Date();
+        var y = now.getFullYear();
+        var m = String(now.getMonth() + 1).padStart(2, '0');
+        var d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function addDaysRaw(iso, days) {
+        var dt = new Date(iso + 'T00:00:00');
+        dt.setDate(dt.getDate() + (Number(days) || 0));
+        var y = dt.getFullYear();
+        var m = String(dt.getMonth() + 1).padStart(2, '0');
+        var d = String(dt.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function isAfterNinePM() {
+        return new Date().getHours() >= 21;
+      }
+
+      function renderClinicReviewView() {
+        var refInput = document.getElementById('review-ref-date');
+        if (refInput && !refInput.value) {
+          refInput.value = getSystemTodayIso();
+        }
+        var todayIso = (refInput && refInput.value) ? refInput.value : getSystemTodayIso();
+        var tomorrowIso = addDaysRaw(todayIso, 1);
+        var dayAfterIso = addDaysRaw(todayIso, 2);
+
+        var scopeEl = document.getElementById('review-scope-filter');
+        var scope = scopeEl ? scopeEl.value : 'UPCOMING';
+        var q = (document.getElementById('review-search') ? document.getElementById('review-search').value : '').trim().toUpperCase();
+
+        var withReview = clinicRecords.filter(function (c) { return Boolean(c.reviewDate); });
+        var tomorrowCount = withReview.filter(function (c) { return c.reviewDate === tomorrowIso; }).length;
+        var dayAfterCount = withReview.filter(function (c) { return c.reviewDate === dayAfterIso; }).length;
+        var upcomingTotal = tomorrowCount + dayAfterCount;
+
+        var menuBadge = document.getElementById('menu-clinic-review-badge');
+        if (menuBadge) menuBadge.textContent = upcomingTotal + ' Upcoming';
+        var navBadge = document.getElementById('nav-clinic-review-badge');
+        if (navBadge) navBadge.textContent = String(upcomingTotal);
+
+        var filtered = withReview.filter(function (c) {
+          if (scope === 'UPCOMING' && c.reviewDate !== tomorrowIso && c.reviewDate !== dayAfterIso) return false;
+          if (scope === 'TOMORROW' && c.reviewDate !== tomorrowIso) return false;
+          if (scope === 'DAYAFTER' && c.reviewDate !== dayAfterIso) return false;
+          if (!q) return true;
+          return (c.id + ' ' + (c.salutation || '') + ' ' + (c.name || '') + ' ' + (c.mobile || '') + ' ' + (c.doctorName || '') + ' ' + (c.whyReview || '')).toUpperCase().indexOf(q) !== -1;
+        });
+
+        filtered.sort(function (a, b) {
+          if (a.reviewDate !== b.reviewDate) return a.reviewDate < b.reviewDate ? -1 : 1;
+          return String(a.name || '').localeCompare(String(b.name || ''));
+        });
+
+        var waCount = filtered.filter(function (c) { return Boolean(c.reviewWaInformed); }).length;
+        var cameCount = filtered.filter(function (c) { return c.reviewAttendance === 'CAME'; }).length;
+        var noShowCount = filtered.filter(function (c) { return c.reviewAttendance === 'DIDNT_COME'; }).length;
+
+        var kpiT = document.getElementById('rev-kpi-tomorrow');
+        var kpiD = document.getElementById('rev-kpi-dayafter');
+        var kpiW = document.getElementById('rev-kpi-wa');
+        var kpiA = document.getElementById('rev-kpi-attendance');
+        if (kpiT) kpiT.textContent = tomorrowCount + ' (' + fmtDate(tomorrowIso) + ')';
+        if (kpiD) kpiD.textContent = dayAfterCount + ' (' + fmtDate(dayAfterIso) + ')';
+        if (kpiW) kpiW.textContent = waCount + ' / ' + filtered.length;
+        if (kpiA) kpiA.textContent = cameCount + ' / ' + noShowCount;
+
+        var after9 = isAfterNinePM();
+        var banner = document.getElementById('clinic-review-time-banner');
+        if (banner) {
+          banner.innerHTML = after9
+            ? '&#9989; Current time is after 9:00 PM — entering a <strong>New Review Date</strong> for patients marked <strong>Didn\'t Come</strong> is now unlocked.'
+            : '&#9200; Note: If a patient is marked <strong>Didn\'t Come</strong>, a new review date can be entered <strong>after 9:00 PM</strong> (currently before 9:00 PM).';
+        }
+
+        var box = document.getElementById('clinic-review-table-container');
+        if (!box) return;
+        if (!filtered.length) {
+          box.innerHTML = '<div style="text-align:center;color:#64748B;padding:22px 0;">No patients scheduled for review in this view (' + fmtDate(tomorrowIso) + ' &amp; ' + fmtDate(dayAfterIso) + '). Add review dates in <strong>09 &bull; Clinic</strong>.</div>';
+          return;
+        }
+
+        box.innerHTML = '<table class="report-table">' +
+          '<thead><tr>' +
+            '<th>Due Day</th><th>Review Date</th><th>Patient &amp; Mobile</th><th>Doctor &amp; Reason</th>' +
+            '<th>Informed via WhatsApp</th><th>Came</th><th>Didn\'t Come</th><th>New Review Date (After 9 PM)</th>' +
+          '</tr></thead><tbody>' +
+          filtered.map(function (c) {
+            var isTomorrow = c.reviewDate === tomorrowIso;
+            var isDayAfter = c.reviewDate === dayAfterIso;
+            var dueLabel = isTomorrow
+              ? '<span style="background:#0284C7;color:#FFF;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap;">NEXT DAY</span>'
+              : (isDayAfter
+                  ? '<span style="background:#D97706;color:#FFF;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap;">NEXT NEXT DAY</span>'
+                  : '<span style="background:#E2E8F0;color:#334155;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap;">OTHER</span>');
+
+            var fullName = (c.salutation ? c.salutation + ' ' : '') + (c.name || '-');
+            var waMsg = encodeURIComponent('Hello ' + fullName + ', reminder from Med ASIA Pharmacy & Clinic (Mogappair). Your clinic review is scheduled for ' + fmtDate(c.reviewDate) + (c.whyReview ? ' (' + c.whyReview + ')' : '') + '. Please visit as planned or call 090428 69392 to reschedule.');
+            var waChecked = c.reviewWaInformed ? ' checked' : '';
+            var cameChecked = c.reviewAttendance === 'CAME' ? ' checked' : '';
+            var noShowChecked = c.reviewAttendance === 'DIDNT_COME' ? ' checked' : '';
+
+            var rowBg = c.reviewAttendance === 'CAME' ? 'background:#ECFDF5;' : (c.reviewAttendance === 'DIDNT_COME' ? 'background:#FEF2F2;' : '');
+            var showNewDateInput = c.reviewAttendance === 'DIDNT_COME';
+            var newDateDisabled = (!after9) ? ' disabled title="Available after 9:00 PM"' : '';
+            var newDateHtml = showNewDateInput
+              ? ('<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                   '<input type="date" data-rev-newdate-id="' + c.id + '" value="' + (c.newReviewDate || '') + '" class="input-control font-mono-code" style="width:145px;padding:4px 8px;font-size:12px;"' + newDateDisabled + ' />' +
+                   (after9
+                     ? '<button type="button" class="btn btn-primary" data-rev-save-newdate="' + c.id + '" style="padding:4px 10px;font-size:11px;">Save</button>'
+                     : '<span style="font-size:10px;color:#B45309;font-weight:800;">After 9 PM</span>') +
+                 '</div>')
+              : '<span style="color:#94A3B8;font-size:11px;">-</span>';
+
+            return '<tr style="' + rowBg + '">' +
+              '<td>' + dueLabel + '</td>' +
+              '<td class="font-mono-code" style="white-space:nowrap;font-weight:800;">' + fmtDate(c.reviewDate) + '</td>' +
+              '<td><strong>' + fullName + '</strong><br/><span class="font-mono-code" style="font-size:11px;color:#475569;">' + (c.mobile || '-') + '</span></td>' +
+              '<td>' + (c.doctorName || '-') + '<br/><span style="font-size:11px;color:#64748B;">' + (c.whyReview || '-') + '</span></td>' +
+              '<td>' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:800;font-size:12px;color:#065F46;">' +
+                    '<input type="checkbox" data-rev-wa-id="' + c.id + '"' + waChecked + ' style="width:16px;height:16px;accent-color:#0B9B2E;cursor:pointer;" />' +
+                    '<span>Informed</span>' +
+                  '</label>' +
+                  (c.mobile ? '<a href="https://wa.me/91' + c.mobile + '?text=' + waMsg + '" target="_blank" rel="noopener" data-rev-wa-link="' + c.id + '" class="btn btn-primary" style="padding:3px 8px;font-size:10px;">Send WA</a>' : '') +
+                '</div>' +
+              '</td>' +
+              '<td style="text-align:center;">' +
+                '<input type="checkbox" data-rev-came-id="' + c.id + '"' + cameChecked + ' style="width:17px;height:17px;accent-color:#0B9B2E;cursor:pointer;" title="Mark as Came" />' +
+              '</td>' +
+              '<td style="text-align:center;">' +
+                '<input type="checkbox" data-rev-noshow-id="' + c.id + '"' + noShowChecked + ' style="width:17px;height:17px;accent-color:#F31D11;cursor:pointer;" title="Mark as Didn\'t Come" />' +
+              '</td>' +
+              '<td>' + newDateHtml + '</td>' +
+            '</tr>';
+          }).join('') + '</tbody></table>';
+      }
+
+      document.getElementById('btn-review-refresh').addEventListener('click', renderClinicReviewView);
+      document.getElementById('review-ref-date').addEventListener('change', renderClinicReviewView);
+      document.getElementById('review-scope-filter').addEventListener('change', renderClinicReviewView);
+      document.getElementById('review-search').addEventListener('input', renderClinicReviewView);
+
+      document.addEventListener('change', function (e) {
+        var waCb = e.target.closest('[data-rev-wa-id]');
+        if (waCb) {
+          var cid = waCb.getAttribute('data-rev-wa-id');
+          var rec = clinicRecords.find(function (c) { return c.id === cid; });
+          if (rec) {
+            rec.reviewWaInformed = waCb.checked;
+            persistClinicRecords();
+            renderClinicReviewView();
+          }
+          return;
+        }
+        var cameCb = e.target.closest('[data-rev-came-id]');
+        if (cameCb) {
+          var cid2 = cameCb.getAttribute('data-rev-came-id');
+          var rec2 = clinicRecords.find(function (c) { return c.id === cid2; });
+          if (rec2) {
+            rec2.reviewAttendance = cameCb.checked ? 'CAME' : '';
+            persistClinicRecords();
+            renderClinicReviewView();
+          }
+          return;
+        }
+        var noShowCb = e.target.closest('[data-rev-noshow-id]');
+        if (noShowCb) {
+          var cid3 = noShowCb.getAttribute('data-rev-noshow-id');
+          var rec3 = clinicRecords.find(function (c) { return c.id === cid3; });
+          if (rec3) {
+            rec3.reviewAttendance = noShowCb.checked ? 'DIDNT_COME' : '';
+            persistClinicRecords();
+            renderClinicReviewView();
+            if (noShowCb.checked && !isAfterNinePM()) {
+              showToast("Marked as Didn't Come. You can enter a new review date after 9:00 PM.");
+            }
+          }
+          return;
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        var waLink = e.target.closest('[data-rev-wa-link]');
+        if (waLink) {
+          var cid = waLink.getAttribute('data-rev-wa-link');
+          var rec = clinicRecords.find(function (c) { return c.id === cid; });
+          if (rec) {
+            rec.reviewWaInformed = true;
+            persistClinicRecords();
+            setTimeout(renderClinicReviewView, 150);
+          }
+          return;
+        }
+        var saveBtn = e.target.closest('[data-rev-save-newdate]');
+        if (saveBtn) {
+          if (!isAfterNinePM()) {
+            showToast('New review date can only be saved after 9:00 PM.');
+            return;
+          }
+          var cid2 = saveBtn.getAttribute('data-rev-save-newdate');
+          var inp = document.querySelector('[data-rev-newdate-id="' + cid2 + '"]');
+          var newDate = inp ? inp.value : '';
+          if (!newDate) {
+            showToast('Please select a new review date first.');
+            return;
+          }
+          var rec2 = clinicRecords.find(function (c) { return c.id === cid2; });
+          if (rec2) {
+            rec2.reviewDate = newDate;
+            rec2.newReviewDate = '';
+            rec2.reviewAttendance = '';
+            rec2.reviewWaInformed = false;
+            persistClinicRecords();
+            renderClinicView();
+            renderClinicReviewView();
+            showToast('Rescheduled review for ' + rec2.name + ' to ' + fmtDate(newDate) + '.');
+          }
+        }
+      });
+
       loadSurgicalData();
       renderSurgicalView();
       loadClinicDoctors();
       loadClinicRecords();
       renderClinicView();
+      renderClinicReviewView();
       initPinGate();
       loadRecords();
       addMedicineRow({ freq: 'BD' });
